@@ -21,9 +21,13 @@ The plugin bundles:
 
 ### Target AI agent frameworks
 
-- **Source scanning, classification, probe generation, and scoring:** `langgraph` (LangGraph), `hermes` (Hermes Agent), `openclaw` (OpenClaw), `pi` (Pi), `agentforce` (Salesforce Agentforce), `servicenow` (ServiceNow), and `http` (custom HTTP agents).
-- **Live probing & steering experiments:** **LangGraph**, **Hermes**, **OpenClaw**, and **custom HTTP** (`http`). For private-network LangGraph, Hermes, and OpenClaw agents, use the signed outbound-only VAIL agent connector container ([setup guide](https://agents.projectvail.com/docs/guides/connector.md)).
-- **Local probe execution & grading (`vail-grading`):** **LangGraph**, **Hermes**, and **OpenClaw**.
+Give `create_agent` the source harness VAIL should scan. Its `platform` field lists the accepted values. Use `other` for an unlisted harness. Choose how VAIL connects using `connection_method`.
+
+- **ACP** (`acp`) works with any harness or adapter that speaks Agent Client Protocol v1 over standard input and output. Hermes and OpenClaw default to their presets. For any source, you can supply a custom launch command on the harness host. For example, register OpenCode with `platform="opencode"` and `connection_method="acp"`.
+- **LangGraph Agent Server** (`langgraph`) is the default for LangGraph. Connect to the server directly or through an outbound connector.
+- **HTTP** (`http`) works with a VAIL-compatible direct endpoint for any source. It is the default for sources other than Hermes, OpenClaw and LangGraph.
+
+Existing registrations keep their native adapters. Steering experiments use the LangGraph, Hermes, OpenClaw and custom HTTP adapters. Local grading with `vail-grading` supports LangGraph, Hermes and OpenClaw.
 
 ## Before you start
 
@@ -70,11 +74,13 @@ The plugin runs no background process and installs nothing when it is enabled. E
 
 - Every MCP call goes to `https://agents.projectvail.com/mcp` authenticated with your OAuth 2.1 token (acting as your VAIL user in your organization).
 - **Your agent's source code.** When you ask to scan or upload an agent, your coding agent uploads that agent's source files (or one `.tar.gz`/`.tgz`/`.tar` archive of them) to VAIL via the temporary staging URLs returned by `prepare_source_upload`, or instructs VAIL to collect a committed revision from an already-authorized GitHub repository via `collect_github_source`. The skill instructs the coding agent to send prompts, tool definitions, code, and relevant docs, and to leave out secrets (`.env` files, keys), lockfiles, build output, and data dumps. VAIL still receives whatever is uploaded, so ask to see the file list before anything is sent if you want to check it.
-- **Direct endpoint connections and steering experiments (when requested).** If you ask to connect a direct test endpoint via `prepare_agent_connection`, VAIL returns a short-lived verification URL and signed ticket so credentials stay out of MCP tool arguments and chat text, and sends one verification message before saving. (For private-network LangGraph, Hermes, and OpenClaw agents, the outbound-only VAIL agent connector keeps the agent's credential on its host.) Running `run_experiment` sends reviewed experiment probes to your connected test agent and (for automatic steering) calls VAIL's proposal model within your configured `limit_usd` budget. Calling `publish_promotion` after reviewing `preview_promotion` opens a draft PR on your connected GitHub repository; VAIL never merges a PR or deploys code.
+- **ACP connections.** The connector checks in with VAIL from the harness host. **Test and use the connector** verifies the connection. For a published read-only control, approve the exact prompt on the host and choose **Run now** in **Live probes**. The connector returns the reply and session ID, and VAIL saves the grade with the probe run. The launch command and provider credentials stay on the host.
+- **Direct endpoint connections and steering experiments (when requested).** If you ask to connect a direct test endpoint via `prepare_agent_connection`, VAIL returns a short-lived verification URL and signed ticket so credentials stay out of MCP tool arguments and chat text, and sends one verification message before saving. For private LangGraph servers and existing native Hermes or OpenClaw connections, the outbound connector keeps the agent's credential on its host. Running `run_experiment` sends reviewed experiment probes to your connected test agent and (for automatic steering) calls VAIL's proposal model within your configured `limit_usd` budget. Calling `publish_promotion` after reviewing `preview_promotion` opens a draft PR on your connected GitHub repository; VAIL never merges a PR or deploys code.
 - **Classification and scoring data handling.** Behavior classification and Impact/Trigger scoring run through OpenRouter's decisions endpoint with Zero Data Retention (`zdr`) enforced by default. Probe run history is retained for 90 days.
 
 **Downloaded to your machine**
 
+- **The ACP connector** is a Python wheel served by VAIL. Open the `setup_url` from `get_agent_connection` for the install command. Install the wheel on the harness host and select a tool-free profile. For a custom launcher, set `AGENT_CONNECTOR_ACP_HARNESS=other` and give `AGENT_CONNECTOR_ACP_COMMAND` the executable and arguments as a JSON array. [Connector setup](https://agents.projectvail.com/docs/guides/connector#connect-over-acp)
 - **Results and steering setup files.** Behaviors (with `scores`, `fidelity_risks`, `scoring_guide`, and `classifications`), probes, experiment drafts, reports, and execution traces come back as JSON (or as a short-lived download URL verified by SHA-256 when large). `get_steering_setup` returns portable text templates and reference docs for declaring `vail-steering.json` controls.
 - **The grading package (`agent-improvement` skill only).** To grade local test runs the way VAIL does, the skill calls `get_grading_package`, downloads VAIL's Python wheel `vail-grading` from the URL it returns, checks its SHA-256, and installs it with `pip` into a dedicated virtual environment (for example `.vail/grading/` in your agent's repository), separate from your agent's environment. `pip` also installs the package's dependencies (`pydantic` and `jsonpath-ng`) from PyPI. The coding agent then runs `python -m vail_grading` from that environment.
 
@@ -92,7 +98,7 @@ The plugin runs no background process and installs nothing when it is enabled. E
 |---|---|
 | `get_identity` | Who the connection acts as, and what your organization may do. |
 | `list_agents` | List your organization's agents with their stable IDs, platforms, and stages. |
-| `create_agent` | Create a new agent in your organization and return its `agent_id`. |
+| `create_agent` | Register an agent with its source harness and an optional connection method, and return its `agent_id`. |
 | `get_agent_status` | Report one agent's stage, collected source, result freshness, steering links, and allowed `next_actions`. |
 | `prepare_source_upload` | Start a staged source upload session and return temporary upload URLs per file. |
 | `complete_source_upload` | Validate staged files and publish them as the agent's complete new source. |
@@ -112,7 +118,7 @@ The plugin runs no background process and installs nothing when it is enabled. E
 | `get_steering_setup` | Return the steering setup skill, schema, runtime helpers, and starter contracts for an agent's platform. |
 | `validate_steering_contract` | Statically validate a proposed `vail-steering.json` contract against the agent's platform without saving it. |
 | `collect_github_source` | Collect a committed GitHub repository revision through your organization's VAIL GitHub App authorization for Promote provenance. |
-| `get_agent_connection` | Read an agent's connection state, supported `platform_config` fields, and auth schemes without returning stored secrets. |
+| `get_agent_connection` | Read the connection state, supported configuration fields and auth schemes. For ACP, get the connector setup URL. |
 | `prepare_agent_connection` | Issue a short-lived ticket URL to test and save a direct agent endpoint connection without putting credentials in MCP arguments. |
 | `list_experiments` | List an agent's steering experiments, revisions, and frozen runs. |
 | `create_experiment` | Create a new experiment draft from the agent's generated probes (or copy a prior frozen experiment) with a proposal budget. |
