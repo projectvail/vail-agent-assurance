@@ -10,7 +10,7 @@ It bundles:
 - the `agent-assurance` skill, which guides your coding agent through source collection, scanning, security framework classification, probe generation, Impact/Trigger/Fidelity risk scoring, steering experiments, and draft PR promotion, and
 - the `agent-improvement` skill, which works through an agent's behavior risks with you: testing them against a local copy of the agent, graded the exact way VAIL grades them (including nested consistency checks for contradictory rules), and fixing what the tests show.
 
-There is no local MCP server or VAIL CLI to install, and you don't need AWS credentials. Your coding agent uploads files with its ordinary shell tools. Only the `agent-improvement` skill installs anything: VAIL's Python grading wheel (`vail-grading`), into a virtual environment of its own. [What the plugin sends and downloads](plugins/vail-agent-assurance/README.md#what-the-plugin-sends-and-downloads) lists it all.
+There is no local MCP server or VAIL CLI to install, and you don't need AWS credentials. Your coding agent uploads files with its ordinary shell tools. If you choose ACP, you install VAIL's connector on the target agent's host. For local grading, the `agent-improvement` skill installs `vail-grading` in its own virtual environment. [What the plugin sends and downloads](plugins/vail-agent-assurance/README.md#what-the-plugin-sends-and-downloads)
 
 ## Supported platforms
 
@@ -29,9 +29,17 @@ There is no local MCP server or VAIL CLI to install, and you don't need AWS cred
 
 ### Target AI agent frameworks (what VAIL scans and grades)
 
-- **Source scanning, classification, probe generation, and scoring (all 7 platforms):** `langgraph` (LangGraph), `hermes` (Hermes Agent), `openclaw` (OpenClaw), `pi` (Pi), `agentforce` (Salesforce Agentforce), `servicenow` (ServiceNow), and `http` (any custom HTTP agent).
-- **Live probing & steering experiments:** **LangGraph**, **Hermes**, **OpenClaw**, and **custom HTTP** (`http`). For LangGraph, Hermes, and OpenClaw agents inside a private network that cannot be exposed to the internet, use the signed outbound-only VAIL agent connector container ([setup guide](https://agents.projectvail.com/docs/guides/connector.md)).
-- **Local probe execution & deterministic grading (`vail-grading` / `agent-improvement` skill):** **LangGraph**, **Hermes**, and **OpenClaw**.
+When you register an agent, choose its source harness so VAIL can interpret its files. The `create_agent` tool lists the accepted `platform` values. Choose **Other harness** (`other`) for an unlisted source.
+
+| Source harness | Default connection for a new agent | Other choices |
+| --- | --- | --- |
+| Hermes or OpenClaw | ACP with a preset | HTTP |
+| LangGraph | LangGraph Agent Server | ACP, HTTP |
+| All other sources, including OpenCode, Pi and **Other harness** | HTTP | ACP |
+
+Any source can use Agent Client Protocol (ACP) if the installed harness or its adapter supports ACP v1 over standard input and output. Use a preset or give the connector a local launch command. ACP runs published read-only controls whose prompts you approve on the harness host. HTTP requires a VAIL-compatible endpoint. Existing registrations keep their native adapters. [Connector setup](https://agents.projectvail.com/docs/guides/connector#connect-over-acp)
+
+Steering experiments use the LangGraph, Hermes, OpenClaw and custom HTTP adapters. Local probe execution and grading with the `agent-improvement` skill support LangGraph, Hermes and OpenClaw.
 
 ## Before you start
 
@@ -194,7 +202,7 @@ Then enter your token in the plugin's settings form in Hermes Desktop (or store 
 | Tool | What it does |
 |---|---|
 | `get_identity` | Who the connection acts as, and what your organization may do. |
-| `list_agents`, `create_agent` | Find or create the agent to work on. |
+| `list_agents`, `create_agent` | Find an agent or register one with its source harness and an optional connection method. |
 | `get_agent_status` | Report the agent's stage, collected source, result freshness, steering links, and `next_actions`. |
 | `prepare_source_upload`, `complete_source_upload` | Upload an agent's source, as one `.tar.gz`/`.tgz`/`.tar` archive or a set of files. |
 | `scan_agent` | Generate the agent's context, discover vulnerability and control behaviors, and automatically classify vulnerabilities against the five security taxonomies and `model_based` attribution. |
@@ -210,7 +218,7 @@ Then enter your token in the plugin's settings form in Hermes Desktop (or store 
 |---|---|
 | `get_steering_setup`, `validate_steering_contract` | Fetch steering setup materials and statically validate a `vail-steering.json` contract for the agent's platform. |
 | `collect_github_source` | Collect a committed GitHub revision via your organization's VAIL GitHub App for Promote provenance. |
-| `get_agent_connection`, `prepare_agent_connection` | Inspect an agent's connection state or prepare a ticketed direct endpoint verification without passing secrets in MCP arguments. |
+| `get_agent_connection`, `prepare_agent_connection` | Inspect the connection, get the ACP setup URL, or prepare a ticket to verify a direct endpoint without passing secrets in MCP arguments. |
 | `list_experiments`, `create_experiment`, `get_experiment` | List experiments, create a draft from generated probes with a proposal budget, and inspect draft cases and progress. |
 | `save_experiment_case`, `remove_experiment_case` | Review, edit, or remove draft experiment cases with completion checks and action authorization. |
 | `set_experiment_profiles` | Configure manual candidate profiles and comparison repetition counts. |
