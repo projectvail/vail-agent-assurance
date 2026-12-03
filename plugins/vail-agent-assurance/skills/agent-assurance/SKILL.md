@@ -91,6 +91,8 @@ If a scan step fails, `get_operation_status` says which step and why. Calling `s
 
 `get_behaviors` and `get_probes` return complete JSON for the agent's current results, including `schema_version`, the agent, the source it was generated from, and the run that produced it. `get_behaviors` includes `vulnerabilities` (each with `scores` once scoring completes), `controls`, `fidelity_risks`, `scoring_guide`, and `classifications` when available; call `get_behaviors` again after `generate_probes` finishes to retrieve completed scores. Probe exports include the option pools their placeholders draw from.
 
+`get_findings` returns accumulated live probe findings in structured JSON (one finding per requirement plus an agent-level `reliability` finding), ordered `regressed` first, then `open`, then `resolved`, with failure rates, week-on-week trends, grouped failure patterns, tools used instead, recent failing examples, and LangSmith trace IDs. Use `include_resolved`, `include_passing`, or `behavior_id` to filter.
+
 Larger results come back as a short-lived `download.url` instead. Fetch it promptly (`curl -sS -o <file> "<download.url>"`) and check the returned SHA-256.
 
 Save results to files only when the user asks, and where they ask.

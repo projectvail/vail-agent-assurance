@@ -39,7 +39,7 @@ The package supports LangGraph, Hermes, and OpenClaw agents. For an agent on ano
 
 ## Read the results
 
-1. `get_behaviors` and `get_probes` (as in the `agent-assurance` skill: inline, or a download to fetch and check). Keep the probe export as a file: rendering reads it.
+1. `get_behaviors` and `get_probes` (as in the `agent-assurance` skill: inline, or a download to fetch and check). Keep the probe export as a file: rendering reads it. If the agent has been running scheduled live probes, also call `get_findings` to see which requirements are actively failing (`regressed` or `open`) in live runs and what the agent did instead.
 2. Work only with the `vulnerabilities` artifact: those are the behavior risks. Control behaviors are not part of this.
 3. Attach each probe to the behavior risks it tests, using its `behavior_ids`.
 
