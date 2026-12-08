@@ -18,7 +18,7 @@ A session's record lives in the agent's repository:
 {
   "schema_version": 1,
   "agent": {"agent_id": "...", "name": "...", "platform": "langgraph"},
-  "ae": {"source_id": "...", "run_id": "...", "retrieved_at": "...", "grading_package_version": "..."},
+  "ae": {"version": 1, "source_id": "...", "run_id": "...", "retrieved_at": "...", "grading_package_version": "..."},
   "local_setup": {"how_run": "...", "models": ["..."]},
   "position": {"stage": "triage | ordering | walkthrough | done", "current_behavior_id": "..."},
   "walkthrough_order": ["<behavior_id>", "..."],
