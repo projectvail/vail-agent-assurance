@@ -75,8 +75,8 @@ The plugin runs no background process and installs nothing when it is enabled. E
 
 **Downloaded to your machine**
 
-- **Results and steering setup files.** Behaviors (with `scores`, `fidelity_risks`, `scoring_guide`, and `classifications`), probes, experiment drafts, reports, and execution traces come back as JSON (or as a short-lived download URL verified by SHA-256 when large). `get_steering_setup` returns portable text templates and reference docs for declaring `vail-steering.json` controls.
-- **The grading package (`agent-improvement` skill only).** To grade local test runs the way VAIL does, the skill calls `get_grading_package`, downloads VAIL's Python wheel `vail-grading` from the URL it returns, checks its SHA-256, and installs it with `pip` into a dedicated virtual environment (for example `.vail/grading/` in your agent's repository), separate from your agent's environment. `pip` also installs the package's dependencies (`pydantic` and `jsonpath-ng`) from PyPI. The coding agent then runs `python -m vail_grading` from that environment.
+- **Results and steering setup files.** Behaviors (with `scores`, `fidelity_risks`, `scoring_guide`, and `classifications`), probes, experiment drafts, reports, and execution traces come back as JSON (or as a short-lived download URL verified by SHA-256 when large). `get_steering_setup` returns `vail-steering.json` schema and starter contract templates as reference data.
+- **Optional local grading (`agent-improvement` skill).** The plugin does not download or install code at runtime. If you have already installed VAIL's optional `vail-grading` Python package in your own local virtual environment, the `agent-improvement` skill can invoke `python -m vail_grading` from that environment; otherwise it grades local runs directly against the probe definitions and your own test suite.
 
 **Run and written locally (`agent-improvement` skill only)**
 
@@ -103,13 +103,13 @@ The plugin runs no background process and installs nothing when it is enabled. E
 | `set_generation_limits` | Update how many vulnerability and control probes subsequent generations write. |
 | `get_behaviors` | Retrieve the complete current vulnerability and control behavior artifacts (with `scores`, `fidelity_risks` count, `scoring_guide`, and `classifications`; discovery `severity` is not returned) as JSON or a verified download. |
 | `get_probes` | Retrieve the complete current probe catalogs and referenced option pools as JSON or a verified download. |
-| `get_grading_package` | Get the temporary download descriptor for `vail-grading`, to grade local test runs (LangGraph, Hermes, or OpenClaw). |
+| `get_grading_package` | Return version metadata for the optional `vail-grading` package if you choose to install it manually (LangGraph, Hermes, or OpenClaw). |
 
 ### Steering setup, endpoint connection, experiments, and Promote (19 tools)
 
 | Tool | What it does |
 |---|---|
-| `get_steering_setup` | Return the steering setup skill, schema, runtime helpers, and starter contracts for an agent's platform. |
+| `get_steering_setup` | Return the `vail-steering.json` schema and starter contract templates for an agent's platform. |
 | `validate_steering_contract` | Statically validate a proposed `vail-steering.json` contract against the agent's platform without saving it. |
 | `collect_github_source` | Collect a committed GitHub repository revision through your organization's VAIL GitHub App authorization for Promote provenance. |
 | `get_agent_connection` | Read an agent's connection state, supported `platform_config` fields, and auth schemes without returning stored secrets. |

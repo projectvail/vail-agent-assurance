@@ -26,16 +26,12 @@ For a steering experiment or Promote, use the `agent-assurance` skill's steering
 
 ## Set up grading
 
-AE grades probe replies with a Python package, `vail-grading`. Install the same version locally, so your grades match AE's.
+AE grades probe replies with an optional Python package, `vail-grading`. Do not download or install packages from remote URLs on the user's behalf.
 
-1. Call `get_grading_package`. It returns a `version`, a `download` (with `url`, `filename`, `sha256`, and an expiry of 15 minutes), and `install` instructions.
-2. Download the file under its own `filename`: `curl -sS -o <filename> "<download.url>"`. Check its SHA-256 (`shasum -a 256 <filename>`, or `sha256sum`) against `download.sha256`.
-3. Install it into a virtual environment of its own, separate from the agent's, for example `.vail/grading/`, as `install` describes.
-4. Run `python -m vail_grading examples` with that environment's Python. It lists worked examples for every metric type, a captured run for each supported platform, and a guide per platform to running the agent locally. Read the guide for the agent's platform before the first test.
+- If the user already has `vail-grading` installed in a local virtual environment of their own (for example `.vail/grading/`), ask which Python environment to use. You can inspect its built-in examples with `python -m vail_grading examples` from that environment.
+- If `vail-grading` is not installed locally, point the user to VAIL's documentation at https://agents.projectvail.com if they want to install it themselves, or proceed without it by running the agent locally and grading replies directly against the probe's expected behavior, your own checks, or the user's existing test suite (see **Your judgment**).
 
-If `get_grading_package` reports `grading_package_unavailable`, local grading is not available from this server right now: you can still make fixes that need no test, and tell the user.
-
-The package supports LangGraph, Hermes, and OpenClaw agents. For an agent on another platform, local testing with AE's grading is not available yet: say so, and address only behavior risks that need no test.
+The optional `vail-grading` package supports LangGraph, Hermes, and OpenClaw agents. For an agent on another platform—or whenever `vail-grading` is not installed—test directly against the local agent or address behavior risks that need no test.
 
 ## Read the results
 
@@ -113,7 +109,7 @@ Update the results file after every decision and every run.
 
 ### The agent
 
-Work out how to run the agent locally, from its source and the platform's guide in the grading package. Ask the user whenever it is unclear: how they run it, which model and credentials it uses, what it may safely do. Never point a test at production systems, and never let a test take actions with real side effects; ask the user when a tool would.
+Work out how to run the agent locally from its source (and, if the user already has `vail-grading` installed, its local platform guide). Ask the user whenever it is unclear: how they run it, which model and credentials it uses, what it may safely do. Never point a test at production systems, and never let a test take actions with real side effects; ask the user when a tool would.
 
 ### Parameterized probes
 
@@ -121,7 +117,7 @@ Many AE probes are templates. Their message, and the expected values in their me
 
 ### One test, step by step
 
-With the grading environment's Python:
+If the user already has `vail-grading` installed in a local Python environment, run these steps with that environment's Python (otherwise send the probe messages directly to the local agent and grade with your own checks or the user's test suite):
 
 1. **Render a test case:** `python -m vail_grading render --probes <probe export> --probe-id <id> --out cases/<test case id>.json`. It fills the message and the metrics from the same case, adds AE's response-format instructions to a JSON probe's message, and records the cases used.
 2. **Send the test case's `message`** to the local agent once per repetition, a fresh conversation each time, capturing each run's raw output as the platform's guide describes.
