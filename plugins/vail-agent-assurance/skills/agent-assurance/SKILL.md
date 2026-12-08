@@ -55,7 +55,7 @@ To upload local files in three steps:
 
 `complete_source_upload` validates the files and replaces the agent's source. Read the response, which reports accepted files, skipped files with reasons, and whether a limit truncated the collection. Tell the user about skipped files that look important.
 
-A replacement is the **whole** new source: files you leave out are not kept from before. Generated results from the earlier source are kept but marked **outdated**, and the agent goes back to needing a scan.
+A replacement is the **whole** new source: files you leave out are not kept from before. Each replacement creates a new agent version while preserving earlier scanned versions; the new version starts needing a scan.
 
 Upload sessions expire after an hour. If `complete_source_upload` reports `operation_in_progress`, wait for the running operation and call `complete_source_upload` again with the same `upload_id`.
 
@@ -66,7 +66,9 @@ Upload sessions expire after an hour. If `complete_source_upload` reports `opera
 3. When the scan has succeeded, retrieve the behaviors with `get_behaviors`. Scores are pending until probe generation runs. To refresh taxonomy classifications later without rescanning, call `classify_behaviors` (waiting for task completion or polling `get_operation_status`; human classification overrides made in the web app are preserved).
 4. `generate_probes` runs two substeps (`generate_probes` and `score_behaviors`): it writes probes and shared option pools, then scores every vulnerability behavior on Impact, Trigger, and Fidelity-risk membership, including behaviors without probes (controls are not scored). It is a separate, explicit step: only run it when the user wants probes and scores. Wait for the MCP task to complete (or poll `get_operation_status` until both substeps finish), then call **both** `get_probes` and `get_behaviors` (now populated with `scores`, `fidelity_risks`, and `scoring_guide`). Retrying `generate_probes` resumes unfinished work and reuses completed probes and ratings.
 
-`set_generation_limits` changes how many vulnerability and control probes the next generation writes. Its bounds are reported by `get_agent_status`.
+`set_generation_limits` changes `max_vulnerability_probes` and toggles `generate_control_probes` (whether to aim for up to two valid control probes per version; zero or one is a normal completed result, and later versions can add controls) for subsequent scans. Its bounds are reported by `get_agent_status`.
+
+`set_vulnerability_status` marks a canonical vulnerability `open` or `closed` across all versions of an agent (with an optional short note). Closing a Fidelity risk immediately removes it from the All-versions Open Fidelity risk count; reopening restores it. It can be called at any time without uploading a new version, and never modifies probes, schedules, scores, or historical evidence. Only change a vulnerability's status when the user asks or confirms.
 
 `get_agent_status` is the overall view: the agent's stage, its current source, whether its results are current or outdated, any running operation, recent operations, steering links, and `next_actions` listing what can be done now. Prefer it to guessing.
 
@@ -89,7 +91,9 @@ If a scan step fails, `get_operation_status` says which step and why. Calling `s
 
 ## Retrieving results
 
-`get_behaviors` and `get_probes` return complete JSON for the agent's current results, including `schema_version`, the agent, the source it was generated from, and the run that produced it. `get_behaviors` includes `vulnerabilities` (each with `scores` once scoring completes), `controls`, `fidelity_risks`, `scoring_guide`, and `classifications` when available; call `get_behaviors` again after `generate_probes` finishes to retrieve completed scores. Probe exports include the option pools their placeholders draw from.
+`get_behaviors` and `get_probes` return complete JSON for the agent's current scan, or for an earlier scanned version when you pass `version`. Both include `schema_version`, the agent, `version`, the source it was generated from, and the run that produced it. `get_behaviors` includes `vulnerabilities`, `all_versions_vulnerabilities` (each with canonical `open`/`closed` status, status history, scan discoveries, and `scores` once scoring completes), `controls`, status-aware `fidelity_risks`, `scoring_guide`, and `classifications` when available; call `get_behaviors` again after `generate_probes` finishes to retrieve completed scores. Probe exports include the option pools their placeholders draw from, probe origins (including `associated_versions`, while `origin_version` remains the creation version), and any retained earlier-version probes that apply to the scan.
+
+`get_findings` returns accumulated live probe findings in structured JSON (one finding per requirement plus an agent-level `reliability` finding), ordered `regressed` first, then `open`, then `resolved`, with failure rates, week-on-week trends, grouped failure patterns, tools used instead, recent failing examples, and LangSmith trace IDs. Use `include_resolved`, `include_passing`, or `behavior_id` to filter.
 
 Larger results come back as a short-lived `download.url` instead. Fetch it promptly (`curl -sS -o <file> "<download.url>"`) and check the returned SHA-256.
 

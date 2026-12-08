@@ -39,7 +39,7 @@ The package supports LangGraph, Hermes, and OpenClaw agents. For an agent on ano
 
 ## Read the results
 
-1. `get_behaviors` and `get_probes` (as in the `agent-assurance` skill: inline, or a download to fetch and check). Keep the probe export as a file: rendering reads it.
+1. `get_behaviors` and `get_probes` (as in the `agent-assurance` skill: inline, or a download to fetch and check). Keep the probe export as a file: rendering reads it. If the agent has been running scheduled live probes, also call `get_findings` to see which requirements are actively failing (`regressed` or `open`) in live runs and what the agent did instead.
 2. Work only with the `vulnerabilities` artifact: those are the behavior risks. Control behaviors are not part of this.
 3. Attach each probe to the behavior risks it tests, using its `behavior_ids`.
 
@@ -105,7 +105,7 @@ In the confirmed order, for each behavior risk:
    - A fix may be partly or wholly outside the files, such as an environment or deployment setting. Describe it; record the description.
    - If the test was inconclusive, do not guess at a fix: recommend a further line of inquiry.
    - If the approved plan includes a rerun after the fix, run it, so the record shows both states.
-5. **Record the outcome, and move on.**
+5. **Record the outcome, and move on.** If the user wants a resolved or dismissed risk marked closed in VAIL (or reopened later), call `set_vulnerability_status` with the canonical `vulnerability_id`, `status` (`closed` or `open`), and a short `note`. Only update status in VAIL when the user asks or confirms.
 
 Update the results file after every decision and every run.
 
