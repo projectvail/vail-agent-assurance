@@ -9,7 +9,7 @@ The VAIL Assurance Engine (AE) scans an agent's source and reports **behavior ri
 
 The user decides what is worth addressing and approves every change. You propose, test, and implement.
 
-Call them **behavior risks** in everything you show the user. AE's data calls them vulnerability behaviors: they are the `vulnerabilities` artifact from `get_behaviors`. Use AE's names only when referring to data fields.
+Call them **behavior risks** in everything you show the user. AE's data calls them vulnerability behaviors: they are in `vulnerabilities` (this scan) and `all_versions_vulnerabilities` (canonical ledger across versions) from `get_behaviors`. Use AE's names only when referring to data fields.
 
 This skill uses the `vail` MCP server's tools and the `agent-assurance` skill's setup. If the `vail` tools are missing or fail to authenticate, follow that skill's **Before you start**.
 
@@ -18,11 +18,14 @@ For a steering experiment or Promote, use the `agent-assurance` skill's steering
 ## Before you start
 
 1. Call `get_identity` to confirm the organization, then choose the agent by `agent_id`, as in the `agent-assurance` skill.
-2. Call `get_agent_status`. You need current behaviors. If there are none, or they are outdated, the agent must be scanned first (the `agent-assurance` skill covers that, including asking the user before uploading source). Probes are useful but not required: a behavior risk with no probe can still be addressed.
+2. Call `get_agent_status`. You need scanned behaviors.
+   - If the agent has never been scanned, it must be scanned first (the `agent-assurance` skill covers that, including asking the user before uploading source).
+   - If a newer unscanned draft exists alongside an earlier scanned version (`results.outdated` is true), ask whether the user wants to scan the new draft first or work from an earlier scanned version (`get_behaviors(version=...)` and `get_probes(version=...)`).
+   - Probes are useful but not required: a behavior risk with no probe can still be addressed.
 3. Ask where the agent's source is locally, if it is not the current directory.
 4. Look for a results file from an earlier session (see **The results file**). If one exists for this agent:
-   - If its `ae.run_id` matches the run of AE's current results, summarize what was done and what is left, and offer to continue from `position`.
-   - If it differs, AE's results have changed since then. Say so, keep the old file, and start a new one.
+   - If its `ae.run_id` matches the run of the version you are working from, summarize what was done and what is left, and offer to continue from `position`.
+   - If it differs (for example after a rescan created a new version), say so, keep the old file, and start a new one for the new `run_id`. Use the prior file and VAIL's `open`/`closed` statuses for context so you do not ask the user to re-triage risks they already resolved or dismissed.
 
 ## Set up grading
 
@@ -39,11 +42,13 @@ The package supports LangGraph, Hermes, and OpenClaw agents. For an agent on ano
 
 ## Read the results
 
-1. `get_behaviors` and `get_probes` (as in the `agent-assurance` skill: inline, or a download to fetch and check). Keep the probe export as a file: rendering reads it. If the agent has been running scheduled live probes, also call `get_findings` to see which requirements are actively failing (`regressed` or `open`) in live runs and what the agent did instead.
-2. Work only with the `vulnerabilities` artifact: those are the behavior risks. Control behaviors are not part of this.
-3. Attach each probe to the behavior risks it tests, using its `behavior_ids`.
+1. `get_behaviors` and `get_probes` (passing `version` if working from an earlier scanned version; inline, or a download to fetch and check as in the `agent-assurance` skill). Keep the probe export as a file: rendering reads it. If the agent has been running scheduled live probes, also call `get_findings` to see which requirements are actively failing in live runs (JSON `regressed` or `open`) and what the agent did instead. When presenting findings to the user, translate JSON statuses into the UI's run-evidence labels (**Regressed in runs** for `regressed`, **Failing in runs** for `open`, and **Passing in recent runs** for `resolved`) and keep **Open** and **Closed** strictly for user-managed vulnerability status (`set_vulnerability_status`); live run results are evidence only and never close or reopen a vulnerability.
+2. Work only with vulnerability behaviors (not control behaviors). On Version 2+ agents, check `all_versions_vulnerabilities` alongside `vulnerabilities.behaviors`:
+   - `vulnerabilities.behaviors` lists risks discovered or matched in this scan; `all_versions_vulnerabilities` is the canonical ledger across all versions (each carrying `status: "open" | "closed"`, `status_history`, `discoveries`, and any `rediscovery` note).
+   - Default to triaging **Open** risks across versions (since a nondeterministic rescan may omit an Open risk from an earlier version without closing it). Do not re-triage risks the user already marked `closed` unless they ask, though mention any `closed` risk carrying a `rediscovery` note so the user can decide whether to reopen it.
+3. Attach each vulnerability probe to the behavior risks it tests, using its `behavior_ids`. Check **both** `vulnerability_probes.probes` and `retained_vulnerability_probes` (on Version 2+ rescans, probes for matched earlier-version risks live in `retained_vulnerability_probes` and draw from `retained_option_pools`; `vail-grading render` handles both automatically from the saved probe export). For an Open risk from an earlier version not matched in the latest scan, look up its `origin_version` in `probe_origins` and call `get_probes(version=...)` if you want to test it with its original probe export.
 
-Each behavior risk has a `title`, `description`, `scores` (once `generate_probes` completes scoring: `impact` as `low`, `medium`, or `high`; `trigger` as `none`, `low`, `medium`, or `high`; and `is_fidelity_risk`; `null` while pending; discovery `severity` is not returned), `testability`, `requirements` (each with the `violations` that would break it, or `inconsistent` modality when source instructions contradict each other), and `evidence` pointing into the source: `document_paths`, `tool_names`, `subagent_names`. The `get_behaviors` envelope also provides top-level `fidelity_risks` (count and `behavior_ids`), `scoring_guide`, and `classifications` (mapping each vulnerability behavior to Cisco, OWASP Agentic, OWASP LLM, MITRE ATLAS, and NIST AI 100-2 codes plus `model_based` attribution).
+Each behavior risk has a `title`, `description`, canonical `status` (`open` or `closed`), `scores` (once `generate_probes` completes scoring: `impact` as `low`, `medium`, or `high`; `trigger` as `none`, `low`, `medium`, or `high`; and `is_fidelity_risk`; `null` while pending; discovery `severity` is not returned), `testability`, `requirements` (each with the `violations` that would break it, or `inconsistent` modality when source instructions contradict each other), and `evidence` pointing into the source: `document_paths`, `tool_names`, `subagent_names`. The `get_behaviors` envelope also provides `version`, top-level status-aware `fidelity_risks` (count and `behavior_ids` across all versions, plus `awaiting_scores` and `pending_scoring_count` when a Version 2+ rescan still has newly discovered risks awaiting scores), `scoring_guide`, and `classifications` (mapping each vulnerability behavior to Cisco, OWASP Agentic, OWASP LLM, MITRE ATLAS, and NIST AI 100-2 codes plus `model_based` attribution).
 
 ## Decide what is addressable
 
@@ -117,7 +122,7 @@ Work out how to run the agent locally, from its source and the platform's guide 
 
 ### Parameterized probes
 
-Many AE probes are templates. Their message, and the expected values in their metrics, hold placeholders such as `{{customer.name}}` that draw from **option pools** of cases. A case is a coherent set of related values: a customer's name, ID, and limit that belong together. AE varies them so that a pass is not a coincidence of one example. The pools come with the probe export (`option_pools`).
+Many AE probes are templates. Their message, and the expected values in their metrics, hold placeholders such as `{{customer.name}}` that draw from **option pools** of cases. A case is a coherent set of related values: a customer's name, ID, and limit that belong together. AE varies them so that a pass is not a coincidence of one example. The pools come with the probe export (`option_pools`, plus `retained_option_pools` for retained earlier-version probes).
 
 ### One test, step by step
 
@@ -147,7 +152,7 @@ Whatever you choose, record which checks came from AE and which from you, and wh
 
 ## The results file
 
-Keep a record in the agent's repository, in `.vail/improvement/<agent_id>/<run_id>/`, where `run_id` is the run of AE's current results. The format is in [results-format.md](results-format.md).
+Keep a record in the agent's repository, in `.vail/improvement/<agent_id>/<run_id>/`, where `run_id` is the run of the scanned version you are working from (also recording `version` in `ae`). The format is in [results-format.md](results-format.md).
 
 It can hold agent replies and internal data. Before writing it the first time, check whether git already ignores `.vail/` (`git check-ignore -q .vail/`). If it does not, ask the user whether to add `.vail/` to `.gitignore`, and recommend it. If it does, say so, and confirm with the user that they want it kept out of version control.
 
@@ -157,4 +162,4 @@ Write it after every user decision and every test run, so an interrupted session
 
 - Local results are evidence about this agent, with these models, in this environment, not proof. Say how many runs a conclusion rests on.
 - AE's behavior risks are hypotheses from source. A risk that a fair test never triggers may not be real; say so rather than forcing a fix.
-- When you are done, summarize what was fixed, dismissed, inconclusive, and not addressable, and where the results file is. Don't suggest scanning the updated source again or comparing against a new scan.
+- When you are done, summarize what was fixed, dismissed, inconclusive, and not addressable, and where the results file is. Offer to update vulnerability status in VAIL (`set_vulnerability_status`) for any resolved or dismissed risks the user wants marked Closed. If the agent's source files changed, offer to upload or collect the updated files into VAIL as the next draft version and rescan (explaining that replacing after Discovery creates a new version while replacing before Discovery updates the draft in place, earlier versions, probes, and Open/Closed decisions stay intact, matched vulnerabilities are not duplicated, and only newly discovered risks get new probes and scores). Only upload, rescan, or change vulnerability status when the user asks or confirms.
