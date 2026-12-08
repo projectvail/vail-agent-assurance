@@ -47,11 +47,7 @@ To upload local files in three steps:
 
 1. **Choose the files.** Either one archive (`.tar.gz`, `.tgz`, or `.tar`) or a set of individual text files. Supply the agent's own source: prompts, tool definitions, agent code, and relevant docs. Leave out secrets (`.env`, keys), lockfiles, build output, and data dumps; VAIL skips many of these anyway. For more than a few hundred files, make an archive (`tar czf agent.tgz <dir>`).
 2. **Prepare the upload.** Call `prepare_source_upload` with the agent ID and, for each file, its relative path, size in bytes, and SHA-256 (`shasum -a 256 <file>`, or `sha256sum`). It returns an `upload_id` and, per file, a URL and form fields.
-3. **Send each file** with a multipart POST, the returned fields first and the file last:
-   ```sh
-   curl -sS -X POST "<url>" -F "<field1>=<value1>" ... -F "file=@<local path>"
-   ```
-   A 2xx response means that file arrived. Then call `complete_source_upload` with the `upload_id`, plus optional `include`/`exclude` glob lists to narrow what is collected.
+3. **Send each file** with an HTTP `multipart/form-data` POST to the returned URL, including the returned form fields first and the local file last as field `file`. A 2xx response means that file arrived. Then call `complete_source_upload` with the `upload_id`, plus optional `include`/`exclude` glob lists to narrow what is collected.
 
 `complete_source_upload` validates the files and replaces the agent's source. Read the response, which reports accepted files, skipped files with reasons, and whether a limit truncated the collection. Tell the user about skipped files that look important.
 
@@ -95,7 +91,7 @@ If a scan step fails, `get_operation_status` says which step and why. Calling `s
 
 `get_findings` returns accumulated live probe findings in structured JSON (one finding per requirement plus an agent-level `reliability` finding), ordered `regressed` first, then `open`, then `resolved`, with failure rates, week-on-week trends, grouped failure patterns, tools used instead, recent failing examples, and LangSmith trace IDs. Use `include_resolved`, `include_passing`, or `behavior_id` to filter.
 
-Larger results come back as a short-lived `download.url` instead. Fetch it promptly (`curl -sS -o <file> "<download.url>"`) and check the returned SHA-256.
+Larger results come back as a short-lived `download.url` instead. Fetch the JSON promptly to a local file and verify its SHA-256 against the returned digest.
 
 Save results to files only when the user asks, and where they ask.
 
@@ -105,4 +101,4 @@ Approving catalog probes for recurring scheduled monitoring and managing schedul
 
 For LangGraph, Hermes, or OpenClaw agents inside a private network that cannot be exposed to the internet, the user can connect them using the outbound-only VAIL agent connector container (setup guide at https://agents.projectvail.com/docs/guides/connector.md). For plan details and limits, see https://agents.projectvail.com/pricing.md.
 
-For local source fixes based on VAIL results, use the `agent-improvement` skill (which downloads `vail-grading` via `get_grading_package` and grades local runs). For comparing runtime/request settings and opening a draft PR with a winning profile, use [references/steering.md](references/steering.md). If the user only requested a scan or probes, present the results and offer the relevant next step without starting it unasked.
+For local source fixes and local grading based on VAIL results, use the `agent-improvement` skill. For comparing runtime/request settings and opening a draft PR with a winning profile, use [references/steering.md](references/steering.md). If the user only requested a scan or probes, present the results and offer the relevant next step without starting it unasked.
