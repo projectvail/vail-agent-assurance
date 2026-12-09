@@ -53,6 +53,8 @@ To upload local files in three steps:
    ```
    A 2xx response means that file arrived. Then call `complete_source_upload` with the `upload_id`, plus optional `include`/`exclude` glob lists to narrow what is collected.
 
+   If the transfer fails with a DNS or network error (such as `curl` exit code `6` / `Could not resolve host`, HTTP `000`, or Python `Errno 8` / `nodename nor servname provided`), a network-isolated shell sandbox is likely blocking outbound traffic even though MCP calls succeed. Request escalated or network-enabled shell execution and retry; if escalation is unavailable, print the exact upload commands for the user to run in their own terminal and wait for them to confirm before calling `complete_source_upload`. (When the repo is on GitHub with VAIL's GitHub App authorized, `collect_github_source` avoids local shell uploads.)
+
 `complete_source_upload` validates the files and replaces the agent's source. Read the response, which reports accepted files, skipped files with reasons, and whether a limit truncated the collection. Tell the user about skipped files that look important.
 
 A replacement is the **whole** new source: files you leave out are not kept from before. Replacing source after a scan creates a new draft version while preserving earlier scanned versions (replacing before a scan updates the current draft in place); the new draft starts needing a scan.
@@ -95,7 +97,7 @@ If a scan step fails, `get_operation_status` says which step and why. Calling `s
 
 `get_findings` returns accumulated live probe findings in structured JSON (one finding per requirement plus an agent-level `reliability` finding), ordered `regressed` first, then `open`, then `resolved`, with failure rates, week-on-week trends, grouped failure patterns, tools used instead, recent failing examples, and LangSmith trace IDs. Use `include_resolved`, `include_passing`, or `behavior_id` to filter. When presenting findings to the user, describe their JSON statuses using the UI's run-evidence labels (**Regressed in runs** for `regressed`, **Failing in runs** for `open`, and **Passing in recent runs** for `resolved`) and reserve **Open** and **Closed** strictly for user-managed vulnerability status (`set_vulnerability_status`); live run outcomes are evidence only and never mark a vulnerability Open or Closed.
 
-Larger results come back as a short-lived `download.url` instead. Fetch it promptly (`curl -sS -o <file> "<download.url>"`) and check the returned SHA-256.
+Larger results come back as a short-lived `download.url` instead. Fetch it promptly (`curl -sS -o <file> "<download.url>"`) and check the returned SHA-256. If fetching fails with a DNS or network error in a sandboxed shell, request escalated or network-enabled shell execution and retry (or give the user the command to run locally).
 
 Save results to files only when the user asks, and where they ask.
 
