@@ -32,7 +32,7 @@ For a steering experiment or Promote, use the `agent-assurance` skill's steering
 AE grades probe replies with a Python package, `vail-grading`. Install the same version locally, so your grades match AE's.
 
 1. Call `get_grading_package`. It returns a `version`, a `download` (with `url`, `filename`, `sha256`, and an expiry of 15 minutes), and `install` instructions.
-2. Download the file under its own `filename`: `curl -sS -o <filename> "<download.url>"`. Check its SHA-256 (`shasum -a 256 <filename>`, or `sha256sum`) against `download.sha256`.
+2. Download the file under its own `filename`: `curl -sS -o <filename> "<download.url>"`. Check its SHA-256 (`shasum -a 256 <filename>`, or `sha256sum`) against `download.sha256`. If the download fails with a DNS or network error in a sandboxed shell (such as `curl` exit code `6`), request escalated or network-enabled shell execution and retry (or give the user the command to run locally).
 3. Install it into a virtual environment of its own, separate from the agent's, for example `.vail/grading/`, as `install` describes.
 4. Run `python -m vail_grading examples` with that environment's Python. It lists worked examples for every metric type, a captured run for each supported platform, and a guide per platform to running the agent locally. Read the guide for the agent's platform before the first test.
 
