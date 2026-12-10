@@ -187,9 +187,9 @@ Then enter your token in the plugin's settings form in Hermes Desktop (or store 
 
 [`examples/trust-safety-desk`](examples/trust-safety-desk/) is a team of four Hermes bots to try both plugins on.
 
-## What it can do (all 33 MCP tools)
+## What it can do
 
-### Identity, agents, source, scanning, and probes (14 tools)
+### Identity, agents, source, scanning, and probes
 
 | Tool | What it does |
 |---|---|
@@ -202,9 +202,21 @@ Then enter your token in the plugin's settings form in Hermes Desktop (or store 
 | `generate_probes`, `set_generation_limits` | Write probes and option pools, then score every vulnerability behavior (including behaviors without probes; controls are not scored) on Impact, Trigger, and Fidelity-risk membership, and configure probe limits. |
 | `get_operation_status` | Poll progress, substeps (`generate_context`, `discover_behaviors`, `generate_probes`, `score_behaviors`), warnings, and outcomes for scans, classifications, and probe generation. |
 | `get_behaviors`, `get_probes` | Retrieve the complete current behavior artifact (with `scores`, `fidelity_risks` count, `scoring_guide`, and `classifications`; discovery `severity` is not returned) and probe artifact as JSON or verified downloads. |
+| `set_vulnerability_status` | Mark a vulnerability Open or Closed across versions. |
 | `get_grading_package` | Download `vail-grading`, the package VAIL grades probe replies with, to test probes against an agent running locally (LangGraph, Hermes, or OpenClaw). |
 
-### Steering setup, endpoint connection, experiments, and Promote (19 tools)
+### Probe review and live monitoring
+
+| Tool | What it does |
+|---|---|
+| `list_probe_reviews`, `get_probe_review` | Read review decisions, linked behaviors, saved trials, side-effect warnings, estimated costs, and schedules. |
+| `approve_probe` | Publish the reviewed probe revision with a paused schedule. |
+| `configure_probe_schedule` | Set the cadence and repetitions of a paused schedule. |
+| `set_probe_schedule_enabled` | Start a read-only control schedule on a verified test connection or pause an existing schedule. |
+| `list_probe_runs`, `get_probe_run` | Read run status, replies, and verdicts. |
+| `get_findings` | Read accumulated requirement and reliability failures from live runs. |
+
+### Steering setup, endpoint connection, experiments, and Promote
 
 | Tool | What it does |
 |---|---|
@@ -218,7 +230,7 @@ Then enter your token in the plugin's settings form in Hermes Desktop (or store 
 | `get_experiment_report`, `get_experiment_execution` | Read experiment scores, fresh-baseline comparisons, winners, and per-execution traces and profile receipts. |
 | `get_promotion`, `preview_promotion`, `publish_promotion` | Check eligibility, preview the immutable GitHub diff and `plan_id`, and open a draft GitHub PR (never merges or deploys). |
 
-Approving catalog probes for recurring scheduled monitoring and managing schedules happen in the VAIL web app, as do initial organization signup and GitHub App installation. Testing and fixing source code locally uses the `agent-improvement` skill; comparing runtime/request settings and opening a draft PR uses the [steering workflow](plugins/vail-agent-assurance/skills/agent-assurance/references/steering.md).
+Follow the [agent-assurance skill](plugins/vail-agent-assurance/skills/agent-assurance/SKILL.md) to review probes and monitor a test deployment. Use the VAIL web app for initial organization signup, GitHub App installation, and outbound connector setup. Use the `agent-improvement` skill for source fixes and the [steering workflow](plugins/vail-agent-assurance/skills/agent-assurance/references/steering.md) to compare runtime settings.
 
 ## Repository layout
 
