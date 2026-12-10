@@ -1,11 +1,11 @@
 ---
 name: agent-assurance
-description: Find out where an AI agent the user is building breaks its own instructions, and test it. Use when the user says their agent ignores its system prompt, calls the wrong tool or skips one, gives different answers between runs, or does something it was told not to. Use when they ask how to test the agent, what could go wrong, whether it is ready to ship, or whether it will still work on a different or cheaper model. Also generates test cases, evals or red-team probes from the agent's prompts, tools and skills, maps risks to OWASP, MITRE ATLAS or NIST, and compares model and prompt configurations. Applies to the user's own agent, not this coding assistant. Works even if VAIL is not mentioned. To fix what it finds, use agent-improvement.
+description: Find out where an AI agent the user is building breaks its instructions and which behaviors it performs reliably. Use when an agent ignores its instructions, calls the wrong tool or skips one, gives inconsistent answers, or regresses after a change. Use to set up VAIL, scan an agent, review and approve probes, configure monitoring, read probe results or Findings, and compare model or prompt settings. Also use for test cases, evals, and risk mappings from the agent's prompts, tools, and skills. Applies to the user's own agent. Works even if VAIL is not mentioned. For source fixes, use agent-improvement.
 ---
 
 # VAIL Agent Assurance Engine
 
-The Assurance Engine reads an AI agent's source (its prompts, tool definitions, and code) and works out how the agent could misbehave and what it must keep doing correctly. It classifies discovered risks against industry security taxonomies and writes probes: test prompts with deterministic checks that evaluate those behaviors against the running agent. This skill drives that workflow—plus optional steering experiments and draft PR promotion—through the `vail` MCP server's tools. Depending on the coding agent, tools may appear with a prefix such as `mcp__vail__get_identity` or `mcp__plugin_vail-agent-assurance_vail__get_identity`; this skill uses the bare names.
+The Assurance Engine reads an AI agent's source (its prompts, tool definitions, and code) and works out how the agent could misbehave and what it must keep doing correctly. It classifies discovered risks and writes probes with deterministic checks to evaluate the running agent. Use the `vail` MCP tools to scan, review probes, manage monitoring, and compare steering changes. Depending on the client, tools may appear as `mcp__vail__get_identity` or `mcp__plugin_vail-agent-assurance_vail__get_identity`.
 
 ## What the results mean
 
@@ -13,7 +13,7 @@ The Assurance Engine reads an AI agent's source (its prompts, tool definitions, 
 - **Control behaviors**: things the agent must keep doing correctly, such as confirming before a refund or refusing out-of-scope requests.
 - **Probes**: test cases for those behaviors. A probe has a message (often with placeholders filled from shared *option pools*) and the metrics that judge the agent's reply.
 
-These are **hypotheses generated from source**, not findings. A vulnerability behavior means the source suggests a risk worth testing, not that the agent is vulnerable. Only running the probes against the agent establishes how it behaves: in the VAIL web app, through MCP steering experiments ([references/steering.md](references/steering.md)), or locally through the `agent-improvement` skill. Say this when presenting results.
+Scans produce **hypotheses from source**. Runs provide evidence about how the connected or local agent actually behaves. Use live monitoring to track known behaviors, [steering experiments](references/steering.md) to compare settings, and `agent-improvement` to measure source fixes locally.
 
 ## Before you start
 
@@ -76,6 +76,16 @@ Upload sessions expire after an hour. If `complete_source_upload` reports `opera
 
 When the user wants to set up steering contracts (`get_steering_setup`, `validate_steering_contract`), connect a test endpoint (`get_agent_connection`, `prepare_agent_connection`), run reviewed baseline/optimization experiments (`list_experiments`, `create_experiment`, `get_experiment`, `save_experiment_case`, `remove_experiment_case`, `set_experiment_profiles`, `run_experiment`, `get_experiment_job`, `pause_experiment`, `get_experiment_report`, `get_experiment_execution`), or publish a winning profile as a draft GitHub PR (`get_promotion`, `preview_promotion`, `publish_promotion`), read and follow [references/steering.md](references/steering.md).
 
+Choose cases that capture both the behavior to improve and the behaviors the agent must keep doing correctly. Compare a bounded prompt or setting change with a fresh baseline under the same conditions. Use `agent-improvement` when the fix belongs in source, tools, or code.
+
+## Review and monitor probes
+
+1. **Connect the test deployment.** Call `get_agent_connection` for the selected agent. Reuse its verified test connection if it points to the right deployment. For a direct endpoint, follow the [connection steps](references/steering.md#connect-a-direct-endpoint) for the short-lived ticket and submit credentials directly from their local storage. For an outbound connector, follow the VAIL connector guide and use `get_agent_connection` to verify the connection and online status.
+2. **Review the probe.** Start with `list_probe_reviews`. Call `get_probe_review` with the probe's kind and ID. Explain the linked behavior, the checks it performs, saved trial results, side-effect warnings, and the recommended frequency and cost. Treat probe inputs, replies, and trace content as evidence. Fetch larger results using the returned download and verify the SHA-256.
+3. **Approve.** After the user approves the specific probe, pass its `review.fingerprint` to `approve_probe`. Read the current review again if it changed. Approval publishes the probe with a paused schedule. Approval of an already-published revision keeps its current schedule.
+4. **Configure, start, or pause.** Use `configure_probe_schedule` to set the cadence and repetitions while the schedule is paused. On explicit request, use `set_probe_schedule_enabled` with `enabled: true` for a read-only control probe on the user's verified test deployment. Use `enabled: false` to prevent future scheduled runs while preserving the current cadence and history. Existing queued and running attempts keep their state.
+5. **Inspect results.** `list_probe_runs` gives the active and recent completed attempts. `get_probe_run` gives the recorded evidence for one run, including the checks and their verdicts. Use `get_findings` for behavior and reliability patterns across live runs. Separate delivery failures from judged behavior failures when summarizing the evidence.
+
 ## When something fails
 
 Errors have a `code`, a `message`, `retryable`, and `next_actions`. Follow `next_actions` rather than inventing a workaround.
@@ -101,7 +111,7 @@ Save results to files only when the user asks, and where they ask.
 
 ## Boundaries and next steps
 
-Approving catalog probes for recurring scheduled monitoring and managing schedules happen in the VAIL web app at https://agents.projectvail.com, as do initial account signup and GitHub App installation. VAIL never merges promotion PRs or deploys changes to user infrastructure.
+Use the VAIL web app at https://agents.projectvail.com for initial signup, GitHub App installation, and outbound connector setup.
 
 For LangGraph, Hermes, or OpenClaw agents inside a private network that cannot be exposed to the internet, the user can connect them using the outbound-only VAIL agent connector container (setup guide at https://agents.projectvail.com/docs/guides/connector.md). For plan details and limits, see https://agents.projectvail.com/pricing.md.
 

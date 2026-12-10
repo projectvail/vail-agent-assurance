@@ -73,6 +73,8 @@ The plugin runs no background process and installs nothing when it is enabled. E
 - **Direct endpoint connections and steering experiments (when requested).** If you ask to connect a direct test endpoint via `prepare_agent_connection`, VAIL returns a short-lived verification URL and signed ticket so credentials stay out of MCP tool arguments and chat text, and sends one verification message before saving. (For private-network LangGraph, Hermes, and OpenClaw agents, the outbound-only VAIL agent connector keeps the agent's credential on its host.) Running `run_experiment` sends reviewed experiment probes to your connected test agent and (for automatic steering) calls VAIL's proposal model within your configured `limit_usd` budget. Calling `publish_promotion` after reviewing `preview_promotion` opens a draft PR on your connected GitHub repository; VAIL never merges a PR or deploys code.
 - **Classification and scoring data handling.** Behavior classification and Impact/Trigger scoring run through OpenRouter's decisions endpoint with Zero Data Retention (`zdr`) enforced by default. Probe run history is retained for 90 days.
 
+- **Recurring control monitoring (when requested).** Starting a schedule sends the approved read-only control probe to your verified test endpoint at the configured cadence. Pausing stops future scheduled runs and preserves stored evidence.
+
 **Downloaded to your machine**
 
 - **Results and steering setup files.** Behaviors (with `scores`, `fidelity_risks`, `scoring_guide`, and `classifications`), probes, experiment drafts, reports, and execution traces come back as JSON (or as a short-lived download URL verified by SHA-256 when large). `get_steering_setup` returns portable text templates and reference docs for declaring `vail-steering.json` controls.
@@ -84,9 +86,9 @@ The plugin runs no background process and installs nothing when it is enabled. E
 - Test results, which can include your agent's replies, are written to `.vail/improvement/` in your agent's repository. Before the first write, the skill checks whether git ignores `.vail/` and recommends adding it to `.gitignore` if not. The results stay on your machine: the skill does not upload them to VAIL.
 - Every code change proposed waits for your approval.
 
-## Tools (all 33 MCP tools)
+## MCP tools
 
-### Identity, agents, source, scanning, and probes (14 tools)
+### Identity, agents, source, scanning, and probes
 
 | Tool | What it does |
 |---|---|
@@ -103,9 +105,23 @@ The plugin runs no background process and installs nothing when it is enabled. E
 | `set_generation_limits` | Update how many vulnerability and control probes subsequent generations write. |
 | `get_behaviors` | Retrieve the complete current vulnerability and control behavior artifacts (with `scores`, `fidelity_risks` count, `scoring_guide`, and `classifications`; discovery `severity` is not returned) as JSON or a verified download. |
 | `get_probes` | Retrieve the complete current probe catalogs and referenced option pools as JSON or a verified download. |
+| `set_vulnerability_status` | Mark a vulnerability Open or Closed across versions. |
 | `get_grading_package` | Get the temporary download descriptor for `vail-grading`, to grade local test runs (LangGraph, Hermes, or OpenClaw). |
 
-### Steering setup, endpoint connection, experiments, and Promote (19 tools)
+### Probe review and live monitoring
+
+| Tool | What it does |
+|---|---|
+| `list_probe_reviews` | List the agent's review queue and each probe's decision and origin. |
+| `get_probe_review` | Read checks, linked behaviors, saved trials, side-effect warnings, estimated costs, and the schedule. |
+| `approve_probe` | Publish the reviewed probe revision with a paused schedule. |
+| `configure_probe_schedule` | Set the cadence and repetitions of a paused schedule. |
+| `set_probe_schedule_enabled` | Start a read-only control schedule on a verified test connection or pause an existing schedule. |
+| `list_probe_runs` | List recent completed runs and active attempts for a probe. |
+| `get_probe_run` | Read one run's evidence and metric verdicts. |
+| `get_findings` | Read accumulated requirement and reliability failures from live runs. |
+
+### Steering setup, endpoint connection, experiments, and Promote
 
 | Tool | What it does |
 |---|---|
@@ -129,7 +145,7 @@ The plugin runs no background process and installs nothing when it is enabled. E
 | `preview_promotion` | Prepare an immutable GitHub diff, score evidence, and `plan_id` for a qualifying winner without publishing. |
 | `publish_promotion` | Publish a reviewed `plan_id` from `preview_promotion` as a draft GitHub pull request (never merges or deploys). |
 
-Approving catalog probes for recurring scheduled monitoring and managing schedules happen in the VAIL web app, as do initial organization signup and GitHub App installation.
+The [agent-assurance skill](skills/agent-assurance/SKILL.md) walks through review, approval, and control monitoring. Use the VAIL web app for initial organization signup, GitHub App installation, and outbound connector setup.
 
 ## Support and license
 
