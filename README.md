@@ -210,11 +210,11 @@ Then enter your token in the plugin's settings form in Hermes Desktop (or store 
 | Tool | What it does |
 |---|---|
 | `list_probe_reviews`, `get_probe_review` | Read review decisions, linked behaviors, saved trials, side-effect warnings, estimated costs, and schedules. Share the dashboard review link or, for published probes, the link to the probe in Live probes. |
-| `run_probe_review_trial` | Queue a read-only control trial on a verified test connection and save the evidence in the review. |
+| `run_probe_review_trial` | Queue a read-only vulnerability or control trial on a verified test connection and save the evidence in the review. |
 | `approve_probe` | Publish the reviewed probe revision with a paused schedule. |
 | `configure_probe_schedule` | Set the cadence and repetitions of a paused schedule. |
-| `set_probe_schedule_enabled` | Start a read-only control schedule on a verified test connection or pause an existing schedule. |
-| `run_probe_now` | Queue one run of an approved read-only control and follow its verdicts in run history. |
+| `set_probe_schedule_enabled` | Start an approved read-only probe schedule with its review fingerprint on a verified test connection or pause an existing schedule. |
+| `run_probe_now` | Queue one run of an approved read-only vulnerability or control probe and follow its verdicts in run history. |
 | `list_probe_runs`, `get_probe_run` | Read run status, replies, and verdicts. |
 | `get_findings` | Read accumulated requirement and reliability failures from live runs. |
 

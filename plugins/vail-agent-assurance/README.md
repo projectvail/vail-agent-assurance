@@ -74,7 +74,7 @@ The plugin runs no background process and installs nothing when it is enabled. E
 - **Classification and scoring data handling.** Behavior classification and Impact/Trigger scoring run through OpenRouter's decisions endpoint with Zero Data Retention (`zdr`) enforced by default. Probe run history is retained for 90 days.
 
 - **Outbound connector setup (when requested).** MCP receives the token hash and display suffix. The connector token and the agent's key stay in secret storage on your side. Verification sends a test message through the running connector.
-- **Control trials and monitoring (when requested).** A review trial saves its verdicts in the probe review. A one-off run or a recurring schedule sends an approved read-only control probe to your verified test deployment and records its verdicts in live history.
+- **Probe trials and monitoring (when requested).** A review trial saves its verdicts in the probe review. A one-off run or a recurring schedule sends an approved read-only vulnerability or control probe to your verified test deployment and records its verdicts in live history.
 
 **Downloaded to your machine**
 
@@ -115,11 +115,11 @@ The plugin runs no background process and installs nothing when it is enabled. E
 |---|---|
 | `list_probe_reviews` | List the agent's review queue and each probe's decision and origin. |
 | `get_probe_review` | Read checks, linked behaviors, saved trials, side-effect warnings, estimated costs, and the schedule. Share the dashboard review link or, for published probes, the link to the probe in Live probes. |
-| `run_probe_review_trial` | Save evidence from a read-only control trial on the verified test deployment. |
+| `run_probe_review_trial` | Save evidence from a read-only vulnerability or control trial on the verified test deployment. |
 | `approve_probe` | Publish the reviewed probe revision with a paused schedule. |
 | `configure_probe_schedule` | Set the cadence and repetitions of a paused schedule. |
-| `set_probe_schedule_enabled` | Start a read-only control schedule on a verified test connection or pause an existing schedule. |
-| `run_probe_now` | Queue a one-off run for an approved read-only control. |
+| `set_probe_schedule_enabled` | Start an approved read-only probe schedule with its review fingerprint on a verified test connection or pause an existing schedule. |
+| `run_probe_now` | Queue a one-off run for an approved read-only vulnerability or control probe. |
 | `list_probe_runs` | List recent completed runs and active attempts for a probe. |
 | `get_probe_run` | Read one run's evidence and metric verdicts. |
 | `get_findings` | Read accumulated requirement and reliability failures from live runs. |
@@ -150,7 +150,7 @@ The plugin runs no background process and installs nothing when it is enabled. E
 | `preview_promotion` | Prepare an immutable GitHub diff, score evidence, and `plan_id` for a qualifying winner without publishing. |
 | `publish_promotion` | Publish a reviewed `plan_id` from `preview_promotion` as a draft GitHub pull request (never merges or deploys). |
 
-The [agent-assurance skill](skills/agent-assurance/SKILL.md) walks through review, control trials, approval, and monitoring. The [connector guide](https://agents.projectvail.com/docs/guides/connector.md) covers installation and verification through MCP. Use the VAIL web app for initial organization signup and GitHub App installation.
+The [agent-assurance skill](skills/agent-assurance/SKILL.md) walks through review, trials, approval, and monitoring. The [connector guide](https://agents.projectvail.com/docs/guides/connector.md) covers installation and verification through MCP. Use the VAIL web app for initial organization signup and GitHub App installation.
 
 ## Support and license
 
