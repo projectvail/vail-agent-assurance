@@ -114,7 +114,7 @@ The plugin runs no background process and installs nothing when it is enabled. E
 | Tool | What it does |
 |---|---|
 | `list_probe_reviews` | List the agent's review queue and each probe's decision and origin. |
-| `get_probe_review` | Read checks, linked behaviors, saved trials, side-effect warnings, estimated costs, and the schedule. |
+| `get_probe_review` | Read checks, linked behaviors, saved trials, side-effect warnings, estimated costs, and the schedule. Share the dashboard review link or, for published probes, the link to the probe in Live probes. |
 | `run_probe_review_trial` | Save evidence from a read-only control trial on the verified test deployment. |
 | `approve_probe` | Publish the reviewed probe revision with a paused schedule. |
 | `configure_probe_schedule` | Set the cadence and repetitions of a paused schedule. |

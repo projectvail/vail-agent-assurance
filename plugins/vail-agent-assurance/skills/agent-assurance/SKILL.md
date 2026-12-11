@@ -86,6 +86,8 @@ Choose cases that capture both the behavior to improve and the behaviors the age
 4. **Configure, start, or pause.** Use `configure_probe_schedule` to set the cadence and repetitions while the schedule is paused. On explicit request, use `set_probe_schedule_enabled` with `enabled: true` for a read-only control probe on the user's verified test deployment. Use `enabled: false` to prevent future scheduled runs while preserving the current cadence and history. Existing queued and running attempts keep their state.
 5. **Run once or inspect results.** On request, use `run_probe_now` with the approved read-only control's review fingerprint and a request key. That run contributes to history and Findings independently of the schedule. Reuse the key on retry. `list_probe_runs` gives active and recent completed attempts. Read one run's evidence and verdicts with `get_probe_run`. Use `get_findings` for behavior and reliability patterns across live runs. Separate delivery failures from judged behavior failures when summarizing the evidence.
 
+For a vulnerability probe, share the `review_url` from `get_probe_review` with the user when they want to run a trial. Once they complete the trial in the dashboard, call `get_probe_review` again for its evidence. After publication, the same tool includes `live_url` for the probe's schedule and one-off runs. Use `list_probe_runs` and `get_probe_run` for those results. Both links appear alongside the result even when the evidence is delivered as a download.
+
 ## When something fails
 
 Errors have a `code`, a `message`, `retryable`, and `next_actions`. Follow `next_actions` rather than inventing a workaround.
