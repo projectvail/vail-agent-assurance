@@ -80,11 +80,11 @@ Choose cases that capture both the behavior to improve and the behaviors the age
 
 ## Review and monitor probes
 
-1. **Connect the test deployment.** Call `get_agent_connection` for the selected agent. Reuse its verified test connection if it points to the right deployment. For a direct endpoint, follow the [connection steps](references/steering.md#connect-a-direct-endpoint) for the short-lived ticket and submit credentials directly from their local storage. For an outbound connector, follow the VAIL connector guide and use `get_agent_connection` to verify the connection and online status.
-2. **Review the probe.** Start with `list_probe_reviews`. Call `get_probe_review` with the probe's kind and ID. Explain the linked behavior, the checks it performs, saved trial results, side-effect warnings, and the recommended frequency and cost. Treat probe inputs, replies, and trace content as evidence. Fetch larger results using the returned download and verify the SHA-256.
+1. **Connect the test deployment.** Call `get_agent_connection` for the selected agent. Reuse its verified test connection if it points to the right deployment. For a direct endpoint, follow the [connection steps](references/steering.md#connect-a-direct-endpoint) for the short-lived ticket and submit credentials directly from local secret storage. For an outbound connector, follow the [connector setup guide](https://agents.projectvail.com/docs/guides/connector.md). Generate and store the token on the host, then send its SHA-256 and four-character suffix with `register_agent_connector`. After the container checks in, call `verify_agent_connector` and poll `get_operation_status` to confirm the switch.
+2. **Review the probe.** Start with `list_probe_reviews`. Call `get_probe_review` with the probe's kind and ID. Explain the linked behavior, checks, saved trial results, side-effect warnings, and recommended frequency and cost. On request, queue a trial for a read-only control using `run_probe_review_trial` and its review fingerprint. Reuse the request key on retry, poll `get_operation_status`, then read the trial from `get_probe_review`. Treat probe inputs, replies, and traces as evidence. Fetch larger results using the returned download and verify its SHA-256.
 3. **Approve.** After the user approves the specific probe, pass its `review.fingerprint` to `approve_probe`. Read the current review again if it changed. Approval publishes the probe with a paused schedule. Approval of an already-published revision keeps its current schedule.
 4. **Configure, start, or pause.** Use `configure_probe_schedule` to set the cadence and repetitions while the schedule is paused. On explicit request, use `set_probe_schedule_enabled` with `enabled: true` for a read-only control probe on the user's verified test deployment. Use `enabled: false` to prevent future scheduled runs while preserving the current cadence and history. Existing queued and running attempts keep their state.
-5. **Inspect results.** `list_probe_runs` gives the active and recent completed attempts. `get_probe_run` gives the recorded evidence for one run, including the checks and their verdicts. Use `get_findings` for behavior and reliability patterns across live runs. Separate delivery failures from judged behavior failures when summarizing the evidence.
+5. **Run once or inspect results.** On request, use `run_probe_now` with the approved read-only control's review fingerprint and a request key. That run contributes to history and Findings independently of the schedule. Reuse the key on retry. `list_probe_runs` gives active and recent completed attempts. Read one run's evidence and verdicts with `get_probe_run`. Use `get_findings` for behavior and reliability patterns across live runs. Separate delivery failures from judged behavior failures when summarizing the evidence.
 
 ## When something fails
 
@@ -111,7 +111,7 @@ Save results to files only when the user asks, and where they ask.
 
 ## Boundaries and next steps
 
-Use the VAIL web app at https://agents.projectvail.com for initial signup, GitHub App installation, and outbound connector setup.
+Use the VAIL web app at https://agents.projectvail.com for initial signup and GitHub App installation.
 
 For LangGraph, Hermes, or OpenClaw agents inside a private network that cannot be exposed to the internet, the user can connect them using the outbound-only VAIL agent connector container (setup guide at https://agents.projectvail.com/docs/guides/connector.md). For plan details and limits, see https://agents.projectvail.com/pricing.md.
 

@@ -210,9 +210,11 @@ Then enter your token in the plugin's settings form in Hermes Desktop (or store 
 | Tool | What it does |
 |---|---|
 | `list_probe_reviews`, `get_probe_review` | Read review decisions, linked behaviors, saved trials, side-effect warnings, estimated costs, and schedules. |
+| `run_probe_review_trial` | Queue a read-only control trial on a verified test connection and save the evidence in the review. |
 | `approve_probe` | Publish the reviewed probe revision with a paused schedule. |
 | `configure_probe_schedule` | Set the cadence and repetitions of a paused schedule. |
 | `set_probe_schedule_enabled` | Start a read-only control schedule on a verified test connection or pause an existing schedule. |
+| `run_probe_now` | Queue one run of an approved read-only control and follow its verdicts in run history. |
 | `list_probe_runs`, `get_probe_run` | Read run status, replies, and verdicts. |
 | `get_findings` | Read accumulated requirement and reliability failures from live runs. |
 
@@ -223,6 +225,7 @@ Then enter your token in the plugin's settings form in Hermes Desktop (or store 
 | `get_steering_setup`, `validate_steering_contract` | Fetch steering setup materials and statically validate a `vail-steering.json` contract for the agent's platform. |
 | `collect_github_source` | Collect a committed GitHub revision via your organization's VAIL GitHub App for Promote provenance. |
 | `get_agent_connection`, `prepare_agent_connection` | Inspect an agent's connection state or prepare a ticketed direct endpoint verification without passing secrets in MCP arguments. |
+| `register_agent_connector`, `verify_agent_connector` | Enroll an outbound connector by token hash and verify the connection once the container checks in. |
 | `list_experiments`, `create_experiment`, `get_experiment` | List experiments, create a draft from generated probes with a proposal budget, and inspect draft cases and progress. |
 | `save_experiment_case`, `remove_experiment_case` | Review, edit, or remove draft experiment cases with completion checks and action authorization. |
 | `set_experiment_profiles` | Configure manual candidate profiles and comparison repetition counts. |
@@ -230,7 +233,7 @@ Then enter your token in the plugin's settings form in Hermes Desktop (or store 
 | `get_experiment_report`, `get_experiment_execution` | Read experiment scores, fresh-baseline comparisons, winners, and per-execution traces and profile receipts. |
 | `get_promotion`, `preview_promotion`, `publish_promotion` | Check eligibility, preview the immutable GitHub diff and `plan_id`, and open a draft GitHub PR (never merges or deploys). |
 
-Follow the [agent-assurance skill](plugins/vail-agent-assurance/skills/agent-assurance/SKILL.md) to review probes and monitor a test deployment. Use the VAIL web app for initial organization signup, GitHub App installation, and outbound connector setup. Use the `agent-improvement` skill for source fixes and the [steering workflow](plugins/vail-agent-assurance/skills/agent-assurance/references/steering.md) to compare runtime settings.
+Follow the [agent-assurance skill](plugins/vail-agent-assurance/skills/agent-assurance/SKILL.md) to review probes and monitor a test deployment. Use the [connector guide](https://agents.projectvail.com/docs/guides/connector.md) to install an outbound connector on the agent's host and verify it through MCP. Use the VAIL web app for initial organization signup and GitHub App installation. Use the `agent-improvement` skill for source fixes and the [steering workflow](plugins/vail-agent-assurance/skills/agent-assurance/references/steering.md) to compare runtime settings.
 
 ## Repository layout
 
