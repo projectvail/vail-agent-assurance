@@ -209,7 +209,7 @@ Then enter your token in the plugin's settings form in Hermes Desktop (or store 
 
 | Tool | What it does |
 |---|---|
-| `list_probe_reviews`, `get_probe_review` | Read review decisions, linked behaviors, saved trials, side-effect warnings, estimated costs, and schedules. |
+| `list_probe_reviews`, `get_probe_review` | Read review decisions, linked behaviors, saved trials, side-effect warnings, estimated costs, and schedules. Share the dashboard review link or, for published probes, the link to the probe in Live probes. |
 | `run_probe_review_trial` | Queue a read-only control trial on a verified test connection and save the evidence in the review. |
 | `approve_probe` | Publish the reviewed probe revision with a paused schedule. |
 | `configure_probe_schedule` | Set the cadence and repetitions of a paused schedule. |
