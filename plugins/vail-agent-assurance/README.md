@@ -84,9 +84,9 @@ The plugin runs no background process and installs nothing when it is enabled. E
 - Test results, which can include your agent's replies, are written to `.vail/improvement/` in your agent's repository. Before the first write, the skill checks whether git ignores `.vail/` and recommends adding it to `.gitignore` if not. The results stay on your machine: the skill does not upload them to VAIL.
 - Every code change proposed waits for your approval.
 
-## Tools (all 33 MCP tools)
+## Tools (all 35 MCP tools)
 
-### Identity, agents, source, scanning, and probes (14 tools)
+### Identity, agents, source, scanning, and probes (16 tools)
 
 | Tool | What it does |
 |---|---|
@@ -103,6 +103,8 @@ The plugin runs no background process and installs nothing when it is enabled. E
 | `set_generation_limits` | Update how many vulnerability and control probes subsequent generations write. |
 | `get_behaviors` | Retrieve the complete current vulnerability and control behavior artifacts (with `scores`, `fidelity_risks` count, `scoring_guide`, and `classifications`; discovery `severity` is not returned) as JSON or a verified download. |
 | `get_probes` | Retrieve the complete current probe catalogs and referenced option pools as JSON or a verified download. |
+| `set_vulnerability_status` | Mark a canonical vulnerability `open` or `closed` across all versions of an agent, with an optional note. |
+| `get_findings` | Retrieve accumulated findings from live probe runs: one per requirement, with failure rates, trends, failure patterns, and recent failing examples. |
 | `get_grading_package` | Get the temporary download descriptor for `vail-grading`, to grade local test runs (LangGraph, Hermes, or OpenClaw). |
 
 ### Steering setup, endpoint connection, experiments, and Promote (19 tools)

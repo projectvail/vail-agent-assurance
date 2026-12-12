@@ -187,9 +187,9 @@ Then enter your token in the plugin's settings form in Hermes Desktop (or store 
 
 [`examples/trust-safety-desk`](examples/trust-safety-desk/) is a team of four Hermes bots to try both plugins on.
 
-## What it can do (all 33 MCP tools)
+## What it can do (all 35 MCP tools)
 
-### Identity, agents, source, scanning, and probes (14 tools)
+### Identity, agents, source, scanning, and probes (16 tools)
 
 | Tool | What it does |
 |---|---|
@@ -202,6 +202,8 @@ Then enter your token in the plugin's settings form in Hermes Desktop (or store 
 | `generate_probes`, `set_generation_limits` | Write probes and option pools, then score every vulnerability behavior (including behaviors without probes; controls are not scored) on Impact, Trigger, and Fidelity-risk membership, and configure probe limits. |
 | `get_operation_status` | Poll progress, substeps (`generate_context`, `discover_behaviors`, `generate_probes`, `score_behaviors`), warnings, and outcomes for scans, classifications, and probe generation. |
 | `get_behaviors`, `get_probes` | Retrieve the complete current behavior artifact (with `scores`, `fidelity_risks` count, `scoring_guide`, and `classifications`; discovery `severity` is not returned) and probe artifact as JSON or verified downloads. |
+| `set_vulnerability_status` | Mark a vulnerability `open` or `closed` across all versions of an agent, with an optional note. |
+| `get_findings` | Read what has failed across live probe runs: one finding per requirement, with failure rates, trends, and recent failing examples. |
 | `get_grading_package` | Download `vail-grading`, the package VAIL grades probe replies with, to test probes against an agent running locally (LangGraph, Hermes, or OpenClaw). |
 
 ### Steering setup, endpoint connection, experiments, and Promote (19 tools)
