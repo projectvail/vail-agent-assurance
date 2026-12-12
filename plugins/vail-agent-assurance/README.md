@@ -5,7 +5,7 @@ Use the [VAIL Agent Assurance Engine](https://agents.projectvail.com) from your 
 The plugin bundles:
 
 - a connection to VAIL's hosted MCP server at `https://agents.projectvail.com/mcp` authenticated via **OAuth 2.1**,
-- the `agent-assurance` skill, which walks your coding agent through source collection, scanning, behavior classification, probe generation, Impact/Trigger/Fidelity risk scoring, steering experiments, and draft PR promotion, and
+- the `agent-assurance` skill, which walks your coding agent through source collection, scanning, behavior classification, probe generation, Impact/Trigger/Fidelity risk scoring, probe review and recurring monitoring of the running agent, steering experiments, and draft PR promotion, and
 - the `agent-improvement` skill, which tests behavior risks against a local copy of the agent (including nested consistency checks for contradictory rules) and proposes source fixes, each of which you approve.
 
 ## Supported platforms
@@ -60,7 +60,7 @@ hermes mcp login vail
 - **OpenCode:** run `opencode mcp add vail --url https://agents.projectvail.com/mcp` and `opencode mcp auth vail`.
 - **Cursor:** add `"vail": { "url": "https://agents.projectvail.com/mcp" }` to `~/.cursor/mcp.json` and click **Connect** in Cursor's MCP settings.
 
-Then ask your coding agent naturally—the skills trigger without naming VAIL: *"Find out where the agent in ./support-bot breaks its own instructions, and check whether it is ready to ship."* Or, to fix a finding: *"It still calls the wrong tool after I told it not to — test ./support-bot locally and prove the fix holds."*
+Then ask your coding agent naturally—the skills trigger without naming VAIL: *"Find out where the agent in ./support-bot breaks its own instructions, and check whether it is ready to ship."* Or, to fix a finding: *"It still calls the wrong tool after I told it not to — test ./support-bot locally and prove the fix holds."* Or, to watch the running agent: *"Review the probes for support-bot, show me which you would approve, then run them once against staging."*
 
 ## What the plugin sends and downloads
 
@@ -71,6 +71,7 @@ The plugin runs no background process and installs nothing when it is enabled. E
 - Every MCP call goes to `https://agents.projectvail.com/mcp` authenticated with your OAuth 2.1 token (acting as your VAIL user in your organization).
 - **Your agent's source code.** When you ask to scan or upload an agent, your coding agent uploads that agent's source files (or one `.tar.gz`/`.tgz`/`.tar` archive of them) to VAIL via the temporary staging URLs returned by `prepare_source_upload`, or instructs VAIL to collect a committed revision from an already-authorized GitHub repository via `collect_github_source`. The skill instructs the coding agent to send prompts, tool definitions, code, and relevant docs, and to leave out secrets (`.env` files, keys), lockfiles, build output, and data dumps. VAIL still receives whatever is uploaded, so ask to see the file list before anything is sent if you want to check it.
 - **Direct endpoint connections and steering experiments (when requested).** If you ask to connect a direct test endpoint via `prepare_agent_connection`, VAIL returns a short-lived verification URL and signed ticket so credentials stay out of MCP tool arguments and chat text, and sends one verification message before saving. (For private-network LangGraph, Hermes, and OpenClaw agents, the outbound-only VAIL agent connector keeps the agent's credential on its host.) Running `run_experiment` sends reviewed experiment probes to your connected test agent and (for automatic steering) calls VAIL's proposal model within your configured `limit_usd` budget. Calling `publish_promotion` after reviewing `preview_promotion` opens a draft PR on your connected GitHub repository; VAIL never merges a PR or deploys code.
+- **Probe runs and schedules (when requested).** If you ask to run or schedule an approved probe (`run_probe`, `set_probe_schedule`), VAIL sends that probe's message to your connected agent, once or on the cadence you choose, and keeps each reply with its verdicts. Approving a probe sends nothing. A probe that may change state in your agent's systems is approved only after you confirm it.
 - **Classification and scoring data handling.** Behavior classification and Impact/Trigger scoring run through OpenRouter's decisions endpoint with Zero Data Retention (`zdr`) enforced by default. Probe run history is retained for 90 days.
 
 **Downloaded to your machine**
@@ -84,7 +85,7 @@ The plugin runs no background process and installs nothing when it is enabled. E
 - Test results, which can include your agent's replies, are written to `.vail/improvement/` in your agent's repository. Before the first write, the skill checks whether git ignores `.vail/` and recommends adding it to `.gitignore` if not. The results stay on your machine: the skill does not upload them to VAIL.
 - Every code change proposed waits for your approval.
 
-## Tools (all 35 MCP tools)
+## Tools (all 44 MCP tools)
 
 ### Identity, agents, source, scanning, and probes (16 tools)
 
@@ -99,13 +100,27 @@ The plugin runs no background process and installs nothing when it is enabled. E
 | `scan_agent` | Asynchronously generate context, discover vulnerability and control behaviors, and automatically classify vulnerabilities against the five security taxonomies and `model_based` attribution. |
 | `classify_behaviors` | Classify or re-classify discovered vulnerability behaviors against Cisco AI Security & Safety v2.0.0, OWASP Agentic Top 10 2026, OWASP LLM Top 10 2026, MITRE ATLAS v2026.09, and NIST AI 100-2 E2025 (plus `model_based` attribution; preserves human overrides). |
 | `generate_probes` | Asynchronously write vulnerability and control probes plus shared option pools, then score every vulnerability behavior (including those without probes; controls are not scored) on Impact, Trigger, and Fidelity-risk membership. |
-| `get_operation_status` | Poll queued, running, succeeded, or failed state and substeps (`generate_context`, `discover_behaviors`, `generate_probes`, `score_behaviors`) for `scan_agent`, `classify_behaviors`, or `generate_probes`. |
+| `get_operation_status` | Poll queued, running, succeeded, or failed state and substeps (`generate_context`, `discover_behaviors`, `generate_probes`, `score_behaviors`) for `scan_agent`, `classify_behaviors`, `generate_probes`, or `test_agent_connector`. |
 | `set_generation_limits` | Update how many vulnerability and control probes subsequent generations write. |
 | `get_behaviors` | Retrieve the complete current vulnerability and control behavior artifacts (with `scores`, `fidelity_risks` count, `scoring_guide`, and `classifications`; discovery `severity` is not returned) as JSON or a verified download. |
 | `get_probes` | Retrieve the complete current probe catalogs and referenced option pools as JSON or a verified download. |
 | `set_vulnerability_status` | Mark a canonical vulnerability `open` or `closed` across all versions of an agent, with an optional note. |
 | `get_findings` | Retrieve accumulated findings from live probe runs: one per requirement, with failure rates, trends, failure patterns, and recent failing examples. |
 | `get_grading_package` | Get the temporary download descriptor for `vail-grading`, to grade local test runs (LangGraph, Hermes, or OpenClaw). |
+
+### Probe review and monitoring of the running agent (9 tools)
+
+| Tool | What it does |
+|---|---|
+| `test_agent_connector` | Queue a test message through an agent's outbound connector, and reach the agent through it once the test is answered. |
+| `list_probe_reviews` | List every probe with its review status, side-effect reading, and schedule. |
+| `get_probe_review` | Retrieve one probe's review: its message, metrics, behaviors, side-effect reasons, review trials, estimated cost, and the fingerprint to approve. |
+| `approve_probe` | Approve a reviewed probe into the agent's live set with its schedule paused, after your confirmation when it may change state. |
+| `reject_probe` | Reject a probe and remove it and its schedule from the agent's live set. |
+| `run_probe` | Queue one run of an approved probe against the running agent. |
+| `list_probe_runs` | List a live probe's queued and finished runs with each run's verdict. |
+| `get_probe_run` | Retrieve one run: each repetition's message and reply, and what each metric decided. |
+| `set_probe_schedule` | Start or pause an approved probe's recurring runs, or change its cadence and repetitions. |
 
 ### Steering setup, endpoint connection, experiments, and Promote (19 tools)
 
@@ -114,7 +129,7 @@ The plugin runs no background process and installs nothing when it is enabled. E
 | `get_steering_setup` | Return the steering setup skill, schema, runtime helpers, and starter contracts for an agent's platform. |
 | `validate_steering_contract` | Statically validate a proposed `vail-steering.json` contract against the agent's platform without saving it. |
 | `collect_github_source` | Collect a committed GitHub repository revision through your organization's VAIL GitHub App authorization for Promote provenance. |
-| `get_agent_connection` | Read an agent's connection state, supported `platform_config` fields, and auth schemes without returning stored secrets. |
+| `get_agent_connection` | Read an agent's connection state, its outbound connector, supported `platform_config` fields, and auth schemes without returning stored secrets. |
 | `prepare_agent_connection` | Issue a short-lived ticket URL to test and save a direct agent endpoint connection without putting credentials in MCP arguments. |
 | `list_experiments` | List an agent's steering experiments, revisions, and frozen runs. |
 | `create_experiment` | Create a new experiment draft from the agent's generated probes (or copy a prior frozen experiment) with a proposal budget. |
@@ -131,7 +146,7 @@ The plugin runs no background process and installs nothing when it is enabled. E
 | `preview_promotion` | Prepare an immutable GitHub diff, score evidence, and `plan_id` for a qualifying winner without publishing. |
 | `publish_promotion` | Publish a reviewed `plan_id` from `preview_promotion` as a draft GitHub pull request (never merges or deploys). |
 
-Approving catalog probes for recurring scheduled monitoring and managing schedules happen in the VAIL web app, as do initial organization signup and GitHub App installation.
+Running or scheduling a probe sends it to your live agent and costs model usage, so your coding agent does these when you ask. The [monitoring workflow](skills/agent-assurance/references/monitoring.md) covers the steps. Initial organization signup, GitHub App installation, and issuing a connector token happen in the VAIL web app.
 
 ## Support and license
 
