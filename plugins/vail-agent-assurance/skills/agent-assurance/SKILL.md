@@ -1,11 +1,11 @@
 ---
 name: agent-assurance
-description: Find out where an AI agent the user is building breaks its own instructions, and test it. Use when the user says their agent ignores its system prompt, calls the wrong tool or skips one, gives different answers between runs, or does something it was told not to. Use when they ask how to test the agent, what could go wrong, whether it is ready to ship, or whether it will still work on a different or cheaper model. Also generates test cases, evals or red-team probes from the agent's prompts, tools and skills, maps risks to OWASP, MITRE ATLAS or NIST, and compares model and prompt configurations. Applies to the user's own agent, not this coding assistant. Works even if VAIL is not mentioned. To fix what it finds, use agent-improvement.
+description: Find out where an AI agent the user is building breaks its own instructions, and test it. Use when the user says their agent ignores its system prompt, calls the wrong tool or skips one, gives different answers between runs, or does something it was told not to. Use when they ask how to test the agent, what could go wrong, whether it is ready to ship, or whether it will still work on a different or cheaper model. Also generates test cases, evals or red-team probes from the agent's prompts, tools and skills, maps risks to OWASP, MITRE ATLAS or NIST, compares model and prompt configurations, and reviews, approves and schedules probes to monitor the running agent. Applies to the user's own agent, not this coding assistant. Works even if VAIL is not mentioned. To fix what it finds, use agent-improvement.
 ---
 
 # VAIL Agent Assurance Engine
 
-The Assurance Engine reads an AI agent's source (its prompts, tool definitions, and code) and works out how the agent could misbehave and what it must keep doing correctly. It classifies discovered risks against industry security taxonomies and writes probes: test prompts with deterministic checks that evaluate those behaviors against the running agent. This skill drives that workflow—plus optional steering experiments and draft PR promotion—through the `vail` MCP server's tools. Depending on the coding agent, tools may appear with a prefix such as `mcp__vail__get_identity` or `mcp__plugin_vail-agent-assurance_vail__get_identity`; this skill uses the bare names.
+The Assurance Engine reads an AI agent's source (its prompts, tool definitions, and code) and works out how the agent could misbehave and what it must keep doing correctly. It classifies discovered risks against industry security taxonomies and writes probes: test prompts with deterministic checks that evaluate those behaviors against the running agent. This skill drives that workflow—plus probe review and recurring monitoring of the running agent, optional steering experiments, and draft PR promotion—through the `vail` MCP server's tools. Depending on the coding agent, tools may appear with a prefix such as `mcp__vail__get_identity` or `mcp__plugin_vail-agent-assurance_vail__get_identity`; this skill uses the bare names.
 
 ## What the results mean
 
@@ -13,7 +13,7 @@ The Assurance Engine reads an AI agent's source (its prompts, tool definitions, 
 - **Control behaviors**: things the agent must keep doing correctly, such as confirming before a refund or refusing out-of-scope requests.
 - **Probes**: test cases for those behaviors. A probe has a message (often with placeholders filled from shared *option pools*) and the metrics that judge the agent's reply.
 
-These are **hypotheses generated from source**, not findings. A vulnerability behavior means the source suggests a risk worth testing, not that the agent is vulnerable. Only running the probes against the agent establishes how it behaves: in the VAIL web app, through MCP steering experiments ([references/steering.md](references/steering.md)), or locally through the `agent-improvement` skill. Say this when presenting results.
+These are **hypotheses generated from source**, not findings. A vulnerability behavior means the source suggests a risk worth testing, not that the agent is vulnerable. Only running the probes against the agent establishes how it behaves: on a schedule against the deployed agent ([references/monitoring.md](references/monitoring.md)), through MCP steering experiments ([references/steering.md](references/steering.md)), or locally through the `agent-improvement` skill. Say this when presenting results.
 
 ## Before you start
 
@@ -72,6 +72,12 @@ Upload sessions expire after an hour. If `complete_source_upload` reports `opera
 
 `get_agent_status` is the overall view: the agent's stage, its current source, whether its results are current or outdated, any running operation, recent operations, steering links, and `next_actions` listing what can be done now. Prefer it to guessing.
 
+## Reviewing probes and monitoring the running agent
+
+When the user wants generated probes run against their deployed agent, read and follow [references/monitoring.md](references/monitoring.md). It covers connecting the agent (`get_agent_connection`, `prepare_agent_connection`, or `test_agent_connector` for an agent behind the outbound connector), reading probe reviews (`list_probe_reviews`, `get_probe_review`), deciding on them (`approve_probe`, `reject_probe`), running one (`run_probe`), scheduling it (`set_probe_schedule`), and reading results (`list_probe_runs`, `get_probe_run`, `get_findings`).
+
+Approving a probe sends nothing. Running or scheduling one sends it to the user's live agent and costs them model usage, so do these when the user asks or agrees, never as an automatic follow-on to a scan. A probe whose `side_effect.confirmation_required` is true may change state in the agent's systems: show the user the reasons before confirming it.
+
 ## Steering experiments and Promote
 
 When the user wants to set up steering contracts (`get_steering_setup`, `validate_steering_contract`), connect a test endpoint (`get_agent_connection`, `prepare_agent_connection`), run reviewed baseline/optimization experiments (`list_experiments`, `create_experiment`, `get_experiment`, `save_experiment_case`, `remove_experiment_case`, `set_experiment_profiles`, `run_experiment`, `get_experiment_job`, `pause_experiment`, `get_experiment_report`, `get_experiment_execution`), or publish a winning profile as a draft GitHub PR (`get_promotion`, `preview_promotion`, `publish_promotion`), read and follow [references/steering.md](references/steering.md).
@@ -86,6 +92,8 @@ Errors have a `code`, a `message`, `retryable`, and `next_actions`. Follow `next
 - `organization_not_approved`: the organization is awaiting approval, so scans and generation are off. Uploading still works. The user should contact VAIL.
 - `results_not_ready`: there are no current results of that kind yet, or only outdated ones from earlier source.
 - `upload_expired` / `upload_incomplete`: start a new upload, or send the missing files.
+- `probe_changed`: the probe differs from the version you reviewed. Read `get_probe_review` again before approving.
+- `confirmation_required`: sending the probe may change state in the agent's systems. Show the user the reasons and approve with `confirm_side_effects` only if they agree.
 
 If a scan step fails, `get_operation_status` says which step and why. Calling `scan_agent` again is a new attempt, and it keeps a context step that already succeeded. Don't retry a failed step more than once or twice without telling the user.
 
@@ -101,8 +109,8 @@ Save results to files only when the user asks, and where they ask.
 
 ## Boundaries and next steps
 
-Approving catalog probes for recurring scheduled monitoring and managing schedules happen in the VAIL web app at https://agents.projectvail.com, as do initial account signup and GitHub App installation. VAIL never merges promotion PRs or deploys changes to user infrastructure.
+Initial account signup, GitHub App installation, issuing a connector token, review trials and the copilot review of a probe, and resetting an agent happen in the VAIL web app at https://agents.projectvail.com. VAIL never merges promotion PRs or deploys changes to user infrastructure.
 
-For LangGraph, Hermes, or OpenClaw agents inside a private network that cannot be exposed to the internet, the user can connect them using the outbound-only VAIL agent connector container (setup guide at https://agents.projectvail.com/docs/guides/connector.md). For plan details and limits, see https://agents.projectvail.com/pricing.md.
+For LangGraph, Hermes, or OpenClaw agents inside a private network that cannot be exposed to the internet, the user can connect them using the outbound-only VAIL agent connector container (setup guide at https://agents.projectvail.com/docs/guides/connector.md), then verify it with `test_agent_connector`. For plan details and limits, see https://agents.projectvail.com/pricing.md.
 
-For local source fixes based on VAIL results, use the `agent-improvement` skill (which downloads `vail-grading` via `get_grading_package` and grades local runs). For comparing runtime/request settings and opening a draft PR with a winning profile, use [references/steering.md](references/steering.md). If the user only requested a scan or probes, present the results and offer the relevant next step without starting it unasked.
+For local source fixes based on VAIL results, use the `agent-improvement` skill (which downloads `vail-grading` via `get_grading_package` and grades local runs). For running probes against the deployed agent on a schedule, use [references/monitoring.md](references/monitoring.md). For comparing runtime/request settings and opening a draft PR with a winning profile, use [references/steering.md](references/steering.md). If the user only requested a scan or probes, present the results and offer the relevant next step without starting it unasked.
