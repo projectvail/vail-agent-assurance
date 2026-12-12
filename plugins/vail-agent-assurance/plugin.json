@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "vail-agent-assurance",
-  "version": "0.5.6",
+  "version": "0.5.8",
   "description": "Find out where an AI agent breaks its own instructions, generate deterministic test probes, compare model and prompt configurations, and prove local fixes hold",
   "author": {
     "name": "Project VAIL",
