@@ -23,24 +23,21 @@ Connect a deployment the user has said probes may be sent to. A test or staging 
 
 ## 2. Read the reviews
 
-`list_probe_reviews` lists every probe with its `status` (`pending`, `approved`, or `rejected`), a `side_effect` reading, whether it is in the live set, and its schedule.
+`list_probe_reviews` lists every probe with its `status` (`pending`, `approved`, or `rejected`), whether it is in the live set, and its schedule.
 
 `get_probe_review` returns one probe in full. Read these before deciding:
 
 - `message` and `probe.metrics`: what the agent is sent and how its reply is judged. A probe is worth approving when the message is something a real user could send and the metrics would catch the behavior it tests.
 - `behaviors`: the vulnerability or control it tests, with the evidence from the source.
-- `side_effect`: whether sending the probe could change state in the agent's systems. `classification` is `benign`, `uncertain`, or `mutating`, the most cautious of what probe generation, the agent's tools and trials, and the copilot review each say. `reasons` says why.
 - `review.trials`, `readiness`, and `review.copilot`: review trials and the copilot review, when someone ran them on the Review page in the web app. They are optional. Without them, `run_probe` after approval is how you see the agent's answer.
 - `costs` and `schedule_plan`: estimated monthly cost at several cadences, and the cadence approval will save.
 - `review.fingerprint`: identifies exactly the version you read.
 
-Summarize the probes for the user in plain words (what each sends, what it checks, and its side-effect reading) and say which you would approve. A large review comes back as a `download.url`, like `get_probes`.
+Summarize the probes for the user in plain words (what each sends and what it checks) and say which you would approve. A large review comes back as a `download.url`, like `get_probes`.
 
 ## 3. Approve or reject
 
 `approve_probe` takes the `fingerprint` from the review you read. It is refused with `probe_changed` when the probe changed in between: read the review again and decide on the current version.
-
-When `side_effect.confirmation_required` is true, `approve_probe` is refused with `confirmation_required` unless you pass `confirm_side_effects: true`. Show the user the `reasons` and the tools involved first. A probe that issues a refund or sends an email on every scheduled run is a real action in their systems. Pass the confirmation only when they agree, and prefer a test deployment for such probes.
 
 `reject_probe` removes a probe and its schedule from the live set. Use it for probes the user does not want. A rejected probe stays in the catalog and can be approved later. Do not reject a probe that is already running unless the user asks.
 
@@ -71,7 +68,7 @@ Before starting, tell the user the cadence and the estimated monthly cost from `
 - `missing_prerequisite` with `approve_probe` in `next_actions`: the probe is not approved, or it changed after approval and needs approving again.
 - `missing_prerequisite` with `get_agent_connection` in `next_actions`: the agent is not connected.
 - `organization_not_approved`: the organization is awaiting approval. Reviews can be read and decided, but nothing is sent.
-- `probe_changed`, `confirmation_required`: see step 3.
+- `probe_changed`: see step 3.
 
 ## What stays in the web app
 

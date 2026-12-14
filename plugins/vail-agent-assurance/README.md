@@ -71,7 +71,7 @@ The plugin runs no background process and installs nothing when it is enabled. E
 - Every MCP call goes to `https://agents.projectvail.com/mcp` authenticated with your OAuth 2.1 token (acting as your VAIL user in your organization).
 - **Your agent's source code.** When you ask to scan or upload an agent, your coding agent uploads that agent's source files (or one `.tar.gz`/`.tgz`/`.tar` archive of them) to VAIL via the temporary staging URLs returned by `prepare_source_upload`, or instructs VAIL to collect a committed revision from an already-authorized GitHub repository via `collect_github_source`. The skill instructs the coding agent to send prompts, tool definitions, code, and relevant docs, and to leave out secrets (`.env` files, keys), lockfiles, build output, and data dumps. VAIL still receives whatever is uploaded, so ask to see the file list before anything is sent if you want to check it.
 - **Direct endpoint connections and steering experiments (when requested).** If you ask to connect a direct test endpoint via `prepare_agent_connection`, VAIL returns a short-lived verification URL and signed ticket so credentials stay out of MCP tool arguments and chat text, and sends one verification message before saving. (For private-network LangGraph, Hermes, and OpenClaw agents, the outbound-only VAIL agent connector keeps the agent's credential on its host.) Running `run_experiment` sends reviewed experiment probes to your connected test agent and (for automatic steering) calls VAIL's proposal model within your configured `limit_usd` budget. Calling `publish_promotion` after reviewing `preview_promotion` opens a draft PR on your connected GitHub repository; VAIL never merges a PR or deploys code.
-- **Probe runs and schedules (when requested).** If you ask to run or schedule an approved probe (`run_probe`, `set_probe_schedule`), VAIL sends that probe's message to your connected agent, once or on the cadence you choose, and keeps each reply with its verdicts. Approving a probe sends nothing. A probe that may change state in your agent's systems is approved only after you confirm it.
+- **Probe runs and schedules (when requested).** If you ask to run or schedule an approved probe (`run_probe`, `set_probe_schedule`), VAIL sends that probe's message to your connected agent, once or on the cadence you choose, and keeps each reply with its verdicts. Approving a probe sends nothing.
 - **Classification and scoring data handling.** Behavior classification and Impact/Trigger scoring run through OpenRouter's decisions endpoint with Zero Data Retention (`zdr`) enforced by default. Probe run history is retained for 90 days.
 
 **Downloaded to your machine**
@@ -113,9 +113,9 @@ The plugin runs no background process and installs nothing when it is enabled. E
 | Tool | What it does |
 |---|---|
 | `test_agent_connector` | Queue a test message through an agent's outbound connector, and reach the agent through it once the test is answered. |
-| `list_probe_reviews` | List every probe with its review status, side-effect reading, and schedule. |
-| `get_probe_review` | Retrieve one probe's review: its message, metrics, behaviors, side-effect reasons, review trials, estimated cost, and the fingerprint to approve. |
-| `approve_probe` | Approve a reviewed probe into the agent's live set with its schedule paused, after your confirmation when it may change state. |
+| `list_probe_reviews` | List every probe with its review status and schedule. |
+| `get_probe_review` | Retrieve one probe's review: its message, metrics, behaviors, review trials, estimated cost, and the fingerprint to approve. |
+| `approve_probe` | Approve a reviewed probe into the agent's live set with its schedule paused. |
 | `reject_probe` | Reject a probe and remove it and its schedule from the agent's live set. |
 | `run_probe` | Queue one run of an approved probe against the running agent. |
 | `list_probe_runs` | List a live probe's queued and finished runs with each run's verdict. |

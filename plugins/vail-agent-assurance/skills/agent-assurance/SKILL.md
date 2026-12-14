@@ -76,7 +76,7 @@ Upload sessions expire after an hour. If `complete_source_upload` reports `opera
 
 When the user wants generated probes run against their deployed agent, read and follow [references/monitoring.md](references/monitoring.md). It covers connecting the agent (`get_agent_connection`, `prepare_agent_connection`, or `test_agent_connector` for an agent behind the outbound connector), reading probe reviews (`list_probe_reviews`, `get_probe_review`), deciding on them (`approve_probe`, `reject_probe`), running one (`run_probe`), scheduling it (`set_probe_schedule`), and reading results (`list_probe_runs`, `get_probe_run`, `get_findings`).
 
-Approving a probe sends nothing. Running or scheduling one sends it to the user's live agent and costs them model usage, so do these when the user asks or agrees, never as an automatic follow-on to a scan. A probe whose `side_effect.confirmation_required` is true may change state in the agent's systems: show the user the reasons before confirming it.
+Approving a probe sends nothing. Running or scheduling one sends it to the user's live agent and costs them model usage, so do these when the user asks or agrees, never as an automatic follow-on to a scan.
 
 ## Steering experiments and Promote
 
@@ -93,7 +93,6 @@ Errors have a `code`, a `message`, `retryable`, and `next_actions`. Follow `next
 - `results_not_ready`: there are no current results of that kind yet, or only outdated ones from earlier source.
 - `upload_expired` / `upload_incomplete`: start a new upload, or send the missing files.
 - `probe_changed`: the probe differs from the version you reviewed. Read `get_probe_review` again before approving.
-- `confirmation_required`: sending the probe may change state in the agent's systems. Show the user the reasons and approve with `confirm_side_effects` only if they agree.
 
 If a scan step fails, `get_operation_status` says which step and why. Calling `scan_agent` again is a new attempt, and it keeps a context step that already succeeded. Don't retry a failed step more than once or twice without telling the user.
 
