@@ -5,7 +5,7 @@ A session's record lives in the agent's repository:
 ```text
 .vail/improvement/<agent_id>/<run_id>/
   results.json
-  cases/<test case id>.json      rendered test cases (from `render`)
+  cases/<test case id>.json      rendered test cases (from `render_probe`)
   replies/<run id>/<n>.json      each repetition's raw output and converted reply
   diffs/<behavior id>.patch      the file changes of a fix
 ```
@@ -90,7 +90,7 @@ A session's record lives in the agent's repository:
 - `group` is a short label for the part of the agent the behavior risk's group is defined by, such as `tool: issue_refund` or `skill: refunds`. The ranking of groups and the reasons shown to the user are not stored.
 - A **run** is all the repetitions of one test case against one model and agent state, graded together.
 - A test can use AE's metrics, checks of your own, or both:
-  - AE's metrics are those in its test cases; their results go in `metric_results`, with `ae_grade` from the package and `final_grade` after any override.
+  - AE's metrics are those in its test cases; their results go in `metric_results`, with `ae_grade` from `grade_replies` (recording `grading_package_version` from its response) and `final_grade` after any override.
   - Your own checks are defined in `own_checks`, saying how each is judged and why it was added; their results go in `own_check_results`.
 - `template_file` names an edited template when a probe was adapted, or a template of your own that uses AE's metric types.
 - A test with a message of your own has no `based_on_probe_id`. Without AE's metrics, its test cases are files you write, holding the message sent.
