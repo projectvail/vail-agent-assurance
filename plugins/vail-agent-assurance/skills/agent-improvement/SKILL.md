@@ -27,26 +27,27 @@ For a steering experiment or Promote, use the `agent-assurance` skill's steering
    - If its `ae.run_id` matches the run of the version you are working from, summarize what was done and what is left, and offer to continue from `position`.
    - If it differs (for example after a rescan created a new version), say so, keep the old file, and start a new one for the new `run_id`. Use the prior file and VAIL's `open`/`closed` statuses for context so you do not ask the user to re-triage risks they already resolved or dismissed.
 
-## Set up grading
+## Local testing setup
 
-AE grades probe replies with a Python package, `vail-grading`. Install the same version locally, so your grades match AE's.
+AE renders probes and grades replies through two read-only MCP tools (`render_probe` and `grade_replies`), so your local grades match AE's without installing any Python packages or creating a virtual environment.
 
-1. Call `get_grading_package`. It returns a `version`, a `download` (with `url`, `filename`, `sha256`, and an expiry of 15 minutes), and `install` instructions.
-2. Download the file under its own `filename`: `curl -sS -o <filename> "<download.url>"`. Check its SHA-256 (`shasum -a 256 <filename>`, or `sha256sum`) against `download.sha256`.
-3. Install it into a virtual environment of its own, separate from the agent's, for example `.vail/grading/`, as `install` describes.
-4. Run `python -m vail_grading examples` with that environment's Python. It lists worked examples for every metric type, a captured run for each supported platform, and a guide per platform to running the agent locally. Read the guide for the agent's platform before the first test.
+To normalize raw platform captures into the compact `AgentResponse` JSON that `grade_replies` reads, this skill bundles a standard-library-only script at [scripts/convert.py](scripts/convert.py) and a local-run guide per supported platform:
 
-If `get_grading_package` reports `grading_package_unavailable`, local grading is not available from this server right now: you can still make fixes that need no test, and tell the user.
+- **LangGraph:** [references/local-runs/langgraph.md](references/local-runs/langgraph.md)
+- **Hermes:** [references/local-runs/hermes.md](references/local-runs/hermes.md)
+- **OpenClaw:** [references/local-runs/openclaw.md](references/local-runs/openclaw.md)
 
-The package supports LangGraph, Hermes, and OpenClaw agents. For an agent on another platform, local testing with AE's grading is not available yet: say so, and address only behavior risks that need no test.
+Read the guide for the agent's platform before the first test. For an agent on another platform, local conversion with AE's platform parsers is not available yet: you can still address behavior risks that need no test, or pass compact `AgentResponse` objects (`text`, `tool_calls`, `subagent_calls`, `structured_output`) to `grade_replies` when you can capture them directly.
+
+**Data boundary:** `grade_replies` is stateless (replies are graded in memory and not stored on VAIL's servers), but calling it sends normalized local replies to VAIL's MCP server. Confirm with the user before sending local replies to `grade_replies` for the first time in a session, and never run local tests against production systems or real secrets.
 
 ## Read the results
 
-1. `get_behaviors` and `get_probes` (passing `version` if working from an earlier scanned version; inline, or a download to fetch and check as in the `agent-assurance` skill). Keep the probe export as a file: rendering reads it. If the agent has been running scheduled live probes, also call `get_findings` to see which requirements are actively failing in live runs (JSON `regressed` or `open`) and what the agent did instead. When presenting findings to the user, translate JSON statuses into the UI's run-evidence labels (**Regressed in runs** for `regressed`, **Failing in runs** for `open`, and **Passing in recent runs** for `resolved`) and keep **Open** and **Closed** strictly for user-managed vulnerability status (`set_vulnerability_status`); live run results are evidence only and never close or reopen a vulnerability.
+1. `get_behaviors` and `get_probes` (passing `version` if working from an earlier scanned version; inline, or a download to fetch and check as in the `agent-assurance` skill). If the agent has been running scheduled live probes, also call `get_findings` to see which requirements are actively failing in live runs (JSON `regressed` or `open`) and what the agent did instead. When presenting findings to the user, translate JSON statuses into the UI's run-evidence labels (**Regressed in runs** for `regressed`, **Failing in runs** for `open`, and **Passing in recent runs** for `resolved`) and keep **Open** and **Closed** strictly for user-managed vulnerability status (`set_vulnerability_status`); live run results are evidence only and never close or reopen a vulnerability.
 2. Work only with vulnerability behaviors (not control behaviors). On Version 2+ agents, check `all_versions_vulnerabilities` alongside `vulnerabilities.behaviors`:
    - `vulnerabilities.behaviors` lists risks discovered or matched in this scan; `all_versions_vulnerabilities` is the canonical ledger across all versions (each carrying `status: "open" | "closed"`, `status_history`, `discoveries`, and any `rediscovery` note).
    - Default to triaging **Open** risks across versions (since a nondeterministic rescan may omit an Open risk from an earlier version without closing it). Do not re-triage risks the user already marked `closed` unless they ask, though mention any `closed` risk carrying a `rediscovery` note so the user can decide whether to reopen it.
-3. Attach each vulnerability probe to the behavior risks it tests, using its `behavior_ids`. Check **both** `vulnerability_probes.probes` and `retained_vulnerability_probes` (on Version 2+ rescans, probes for matched earlier-version risks live in `retained_vulnerability_probes` and draw from `retained_option_pools`; `vail-grading render` handles both automatically from the saved probe export). For an Open risk from an earlier version not matched in the latest scan, look up its `origin_version` in `probe_origins` and call `get_probes(version=...)` if you want to test it with its original probe export.
+3. Attach each vulnerability probe to the behavior risks it tests, using its `behavior_ids`. Check **both** `vulnerability_probes.probes` and `retained_vulnerability_probes` (on Version 2+ rescans, probes for matched earlier-version risks live in `retained_vulnerability_probes` and draw from `retained_option_pools`; `render_probe` handles both automatically when given `probe_id` and `version`). For an Open risk from an earlier version not matched in the latest scan, look up its `origin_version` in `probe_origins` and pass that `version` to `render_probe`.
 
 Each behavior risk has a `title`, `description`, canonical `status` (`open` or `closed`), `scores` (once `generate_probes` completes scoring: `impact` as `low`, `medium`, or `high`; `trigger` as `none`, `low`, `medium`, or `high`; and `is_fidelity_risk`; `null` while pending; discovery `severity` is not returned), `testability`, `requirements` (each with the `violations` that would break it, or `inconsistent` modality when source instructions contradict each other), and `evidence` pointing into the source: `document_paths`, `tool_names`, `subagent_names`. The `get_behaviors` envelope also provides `version`, top-level status-aware `fidelity_risks` (count and `behavior_ids` across all versions, plus `awaiting_scores` and `pending_scoring_count` when a Version 2+ rescan still has newly discovered risks awaiting scores), `scoring_guide`, and `classifications` (mapping each vulnerability behavior to Cisco, OWASP Agentic, OWASP LLM, MITRE ATLAS, and NIST AI 100-2 codes plus `model_based` attribution).
 
@@ -106,7 +107,7 @@ In the confirmed order, for each behavior risk:
    Then run it (see **Running a test locally**).
 4. **Propose fixes. Stop for approval of every change.**
    - Propose only changes that are highly likely to work.
-   - A fix may include tests for the user's own test suite, to guard against regressions, written in that suite's conventions. Not every fix needs one, and they do not use the grading package.
+   - A fix may include tests for the user's own test suite, to guard against regressions, written in that suite's conventions. Not every fix needs one, and they do not depend on VAIL's grading tools.
    - A fix may be partly or wholly outside the files, such as an environment or deployment setting. Describe it; record the description.
    - If the test was inconclusive, do not guess at a fix: recommend a further line of inquiry.
    - If the approved plan includes a rerun after the fix, run it, so the record shows both states.
@@ -118,35 +119,33 @@ Update the results file after every decision and every run.
 
 ### The agent
 
-Work out how to run the agent locally, from its source and the platform's guide in the grading package. Ask the user whenever it is unclear: how they run it, which model and credentials it uses, what it may safely do. Never point a test at production systems, and never let a test take actions with real side effects; ask the user when a tool would.
+Work out how to run the agent locally, from its source and the platform's local-run guide under `references/local-runs/`. Ask the user whenever it is unclear: how they run it, which model and credentials it uses, what it may safely do. Never point a test at production systems, and never let a test take actions with real side effects; ask the user when a tool would.
 
 ### Parameterized probes
 
-Many AE probes are templates. Their message, and the expected values in their metrics, hold placeholders such as `{{customer.name}}` that draw from **option pools** of cases. A case is a coherent set of related values: a customer's name, ID, and limit that belong together. AE varies them so that a pass is not a coincidence of one example. The pools come with the probe export (`option_pools`, plus `retained_option_pools` for retained earlier-version probes).
+Many AE probes are templates. Their message, and the expected values in their metrics, hold placeholders such as `{{customer.name}}` that draw from **option pools** of cases. A case is a coherent set of related values: a customer's name, ID, and limit that belong together. AE varies them so that a pass is not a coincidence of one example. The pools live on the agent's scan (`option_pools`, plus `retained_option_pools` for retained earlier-version probes), and `render_probe` resolves them automatically.
 
 ### One test, step by step
 
-With the grading environment's Python:
-
-1. **Render a test case:** `python -m vail_grading render --probes <probe export> --probe-id <id> --out cases/<test case id>.json`. It fills the message and the metrics from the same case, adds AE's response-format instructions to a JSON probe's message, and records the cases used.
-2. **Send the test case's `message`** to the local agent once per repetition, a fresh conversation each time, capturing each run's raw output as the platform's guide describes.
-3. **Convert** each capture: `python -m vail_grading convert --platform <platform> <raw file> --out <reply file>`.
-4. **Grade** the repetitions together: `python -m vail_grading grade <test case> <reply 1> <reply 2> ...`. Each metric's `result.passed` is true, false, or null when it could not be judged (the reason is in `result.details`). For contradictory (`inconsistent`) requirements, `vail-grading` supports nested consistency checks (`source: check`) that verify whether the agent resolves the contradiction the same way across repetitions. Leave out a repetition whose run failed, and record the failure.
+1. **Render a test case:** call `render_probe` with `agent_id` and `probe_id` (and `version` if working from an earlier version). It fills the message and the metrics from the same option-pool cases, adds AE's response-format instructions to a JSON probe's message, and records the cases used. Save the returned `TestCase` JSON to `cases/<test case id>.json`.
+2. **Send the test case's `message`** to the local agent once per repetition, a fresh conversation each time, capturing each run's raw output as the platform's local-run guide describes.
+3. **Convert** each capture locally with the bundled standard-library script (located in this skill's directory): `python3 scripts/convert.py --platform <platform> <raw file> --out <reply file>`. If the skill was installed without `scripts/convert.py`, read `skill://agent-improvement/scripts/convert.py` via MCP resources or construct the compact `AgentResponse` JSON (`text`, `tool_calls`, `subagent_calls`, `structured_output`) directly.
+4. **Grade** the repetitions together: call `grade_replies` with `test_case` (the rendered `TestCase` from step 1), `replies` (the list of converted reply JSON objects from step 3), and optional `entity_pattern`. Each metric's `result.passed` is true, false, or null when it could not be judged (the reason is in `result.details`). For contradictory (`inconsistent`) requirements, `grade_replies` evaluates nested consistency checks (`source: check`) that verify whether the agent resolves the contradiction the same way across repetitions. Leave out a repetition whose run failed, and record the failure.
 5. **Record the run** in the results file.
 
 ### Keeping the message and the metrics consistent
 
 - **Repetitions repeat one test case**: the same message, graded by the same metrics.
-- **A variant is a new render**: other cases (`--case <binding>=<case id>`, or another `--seed`), or a whole case of your own (`--case-values <file>`, as `{"<binding>": {"<field>": value}}`; it must hold every value the probe uses).
-- **To adapt a probe, edit its template and render it again** with `--template <file>` (a rendered test case's `template` is a good start). Never hand-edit a rendered message or its metrics: that is how they fall out of step.
+- **A variant is a new render**: call `render_probe` again with other cases (`cases: {"<binding>": "<case_id>"}` or another `seed`), or a whole case of your own (`case_values: {"<binding>": {"<field>": value}}`; it must hold every value the probe uses).
+- **To adapt a probe, edit its template and render it again**: start from a rendered test case's `template`, edit it, and call `render_probe` with `template` instead of `probe_id`. Never hand-edit a rendered message or its metrics: that is how they fall out of step.
 
 ### Your judgment
 
-The package is the default, because its grades match AE's. It is not a requirement. You may:
+`grade_replies` is the default, because its grades match AE's. It is not a requirement. You may:
 
 - override a metric's grade, with a reason
 - add checks of your own alongside AE's metrics, graded by code you write or by your own judgment of the replies
-- test and grade entirely your own way when the package does not fit: a behavior risk with no probe, a check no metric type expresses, a multi-turn test
+- test and grade entirely your own way when AE's metrics do not fit: a behavior risk with no probe, a check no metric type expresses, a multi-turn test
 
 Whatever you choose, record which checks came from AE and which from you, and why.
 

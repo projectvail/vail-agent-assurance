@@ -1,7 +1,7 @@
 {
   "name": "vail-agent-assurance",
   "displayName": "VAIL Agent Assurance",
-  "version": "0.5.6",
+  "version": "0.5.7",
   "description": "Find out where an AI agent breaks its own instructions, generate deterministic test probes, compare model and prompt configurations, and prove local fixes hold",
   "author": {
     "name": "Project VAIL",
