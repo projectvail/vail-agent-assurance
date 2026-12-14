@@ -10,7 +10,7 @@ It bundles:
 - the `agent-assurance` skill, which guides your coding agent through source collection, scanning, security framework classification, probe generation, Impact/Trigger/Fidelity risk scoring, steering experiments, and draft PR promotion, and
 - the `agent-improvement` skill, which works through an agent's behavior risks with you: testing them against a local copy of the agent, graded the exact way VAIL grades them (including nested consistency checks for contradictory rules), and fixing what the tests show.
 
-There is no local MCP server or VAIL CLI to install, and you don't need AWS credentials. Your coding agent uploads files with its ordinary shell tools. Only the `agent-improvement` skill installs anything: VAIL's Python grading wheel (`vail-grading`), into a virtual environment of its own. [What the plugin sends and downloads](plugins/vail-agent-assurance/README.md#what-the-plugin-sends-and-downloads) lists it all.
+There is no local MCP server, Python package, or VAIL CLI to install, and you don't need AWS credentials. Your coding agent uploads files with its ordinary shell tools, and local test rendering and grading run over VAIL's hosted MCP tools (`render_probe` and `grade_replies`). [What the plugin sends and downloads](plugins/vail-agent-assurance/README.md#what-the-plugin-sends-and-downloads) lists it all.
 
 ## Supported platforms
 
@@ -31,7 +31,7 @@ There is no local MCP server or VAIL CLI to install, and you don't need AWS cred
 
 - **Source scanning, classification, probe generation, and scoring (all 7 platforms):** `langgraph` (LangGraph), `hermes` (Hermes Agent), `openclaw` (OpenClaw), `pi` (Pi), `agentforce` (Salesforce Agentforce), `servicenow` (ServiceNow), and `http` (any custom HTTP agent).
 - **Live probing & steering experiments:** **LangGraph**, **Hermes**, **OpenClaw**, and **custom HTTP** (`http`). For LangGraph, Hermes, and OpenClaw agents inside a private network that cannot be exposed to the internet, use the signed outbound-only VAIL agent connector container ([setup guide](https://agents.projectvail.com/docs/guides/connector.md)).
-- **Local probe execution & deterministic grading (`vail-grading` / `agent-improvement` skill):** **LangGraph**, **Hermes**, and **OpenClaw**.
+- **Local probe execution & deterministic grading (`agent-improvement` skill):** **LangGraph**, **Hermes**, and **OpenClaw**.
 
 ## Before you start
 
@@ -173,7 +173,7 @@ Once the plugin is in the Hermes plugin catalog, `hermes plugins install vail-ag
 
 The tools appear as `mcp__vail__<tool>`, and the skills as `vail-agent-assurance:agent-assurance` and `vail-agent-assurance:agent-improvement`.
 
-What the plugin does on your machine: it connects to `https://agents.projectvail.com/mcp` using your OAuth credentials. When you ask it to scan an agent, Hermes uploads that agent's source files to VAIL. It runs no background process and stores nothing besides the OAuth token in Hermes's token store, unless you use the `agent-improvement` skill, which downloads and installs VAIL's grading package in a virtual environment of its own and writes local test results to `.vail/` in the agent's repository.
+What the plugin does on your machine: it connects to `https://agents.projectvail.com/mcp` using your OAuth credentials. When you ask it to scan an agent, Hermes uploads that agent's source files to VAIL. It runs no background process, installs no packages, and stores nothing besides the OAuth token in Hermes's token store; when you use the `agent-improvement` skill, it writes local test results to `.vail/` in the agent's repository and (after your confirmation) sends normalized local replies to `grade_replies` for stateless in-memory grading.
 
 ### The assurance panel for Hermes Desktop
 
@@ -187,9 +187,9 @@ Then enter your token in the plugin's settings form in Hermes Desktop (or store 
 
 [`examples/trust-safety-desk`](examples/trust-safety-desk/) is a team of four Hermes bots to try both plugins on.
 
-## What it can do (all 33 MCP tools)
+## What it can do (all 34 MCP tools)
 
-### Identity, agents, source, scanning, and probes (14 tools)
+### Identity, agents, source, scanning, and probes (15 tools)
 
 | Tool | What it does |
 |---|---|
@@ -202,7 +202,7 @@ Then enter your token in the plugin's settings form in Hermes Desktop (or store 
 | `generate_probes`, `set_generation_limits` | Write probes and option pools, then score every vulnerability behavior (including behaviors without probes; controls are not scored) on Impact, Trigger, and Fidelity-risk membership, and configure probe limits. |
 | `get_operation_status` | Poll progress, substeps (`generate_context`, `discover_behaviors`, `generate_probes`, `score_behaviors`), warnings, and outcomes for scans, classifications, and probe generation. |
 | `get_behaviors`, `get_probes` | Retrieve the complete current behavior artifact (with `scores`, `fidelity_risks` count, `scoring_guide`, and `classifications`; discovery `severity` is not returned) and probe artifact as JSON or verified downloads. |
-| `get_grading_package` | Download `vail-grading`, the package VAIL grades probe replies with, to test probes against an agent running locally (LangGraph, Hermes, or OpenClaw). |
+| `render_probe`, `grade_replies` | Render parameterized probe test cases and statelessly grade normalized local agent replies in memory without storing them or installing a local package (LangGraph, Hermes, or OpenClaw). |
 
 ### Steering setup, endpoint connection, experiments, and Promote (19 tools)
 

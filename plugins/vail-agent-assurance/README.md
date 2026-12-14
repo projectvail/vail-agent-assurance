@@ -1,6 +1,6 @@
 # VAIL Agent Assurance
 
-Use the [VAIL Agent Assurance Engine](https://agents.projectvail.com) from your coding agent to check and harden the AI agents you build. Upload or collect an agent's source, scan it for vulnerability and control behaviors, classify risks against five security taxonomies and `model_based` attribution, generate deterministic probes, score every vulnerability on **Impact**, **Trigger**, and **Fidelity risks**, and retrieve the results—without leaving your editor. From there, you can either run server-side steering experiments and promote a winning configuration as a draft GitHub PR, or test and fix the agent's source locally with VAIL's deterministic grading package.
+Use the [VAIL Agent Assurance Engine](https://agents.projectvail.com) from your coding agent to check and harden the AI agents you build. Upload or collect an agent's source, scan it for vulnerability and control behaviors, classify risks against five security taxonomies and `model_based` attribution, generate deterministic probes, score every vulnerability on **Impact**, **Trigger**, and **Fidelity risks**, and retrieve the results—without leaving your editor. From there, you can either run server-side steering experiments and promote a winning configuration as a draft GitHub PR, or test and fix the agent's source locally using VAIL's deterministic probe rendering and stateless grading tools.
 
 The plugin bundles:
 
@@ -23,7 +23,7 @@ The plugin bundles:
 
 - **Source scanning, classification, probe generation, and scoring:** `langgraph` (LangGraph), `hermes` (Hermes Agent), `openclaw` (OpenClaw), `pi` (Pi), `agentforce` (Salesforce Agentforce), `servicenow` (ServiceNow), and `http` (custom HTTP agents).
 - **Live probing & steering experiments:** **LangGraph**, **Hermes**, **OpenClaw**, and **custom HTTP** (`http`). For private-network LangGraph, Hermes, and OpenClaw agents, use the signed outbound-only VAIL agent connector container ([setup guide](https://agents.projectvail.com/docs/guides/connector.md)).
-- **Local probe execution & grading (`vail-grading`):** **LangGraph**, **Hermes**, and **OpenClaw**.
+- **Local probe execution & grading (`agent-improvement` skill):** **LangGraph**, **Hermes**, and **OpenClaw**.
 
 ## Before you start
 
@@ -72,21 +72,22 @@ The plugin runs no background process and installs nothing when it is enabled. E
 - **Your agent's source code.** When you ask to scan or upload an agent, your coding agent uploads that agent's source files (or one `.tar.gz`/`.tgz`/`.tar` archive of them) to VAIL via the temporary staging URLs returned by `prepare_source_upload`, or instructs VAIL to collect a committed revision from an already-authorized GitHub repository via `collect_github_source`. The skill instructs the coding agent to send prompts, tool definitions, code, and relevant docs, and to leave out secrets (`.env` files, keys), lockfiles, build output, and data dumps. VAIL still receives whatever is uploaded, so ask to see the file list before anything is sent if you want to check it.
 - **Direct endpoint connections and steering experiments (when requested).** If you ask to connect a direct test endpoint via `prepare_agent_connection`, VAIL returns a short-lived verification URL and signed ticket so credentials stay out of MCP tool arguments and chat text, and sends one verification message before saving. (For private-network LangGraph, Hermes, and OpenClaw agents, the outbound-only VAIL agent connector keeps the agent's credential on its host.) Running `run_experiment` sends reviewed experiment probes to your connected test agent and (for automatic steering) calls VAIL's proposal model within your configured `limit_usd` budget. Calling `publish_promotion` after reviewing `preview_promotion` opens a draft PR on your connected GitHub repository; VAIL never merges a PR or deploys code.
 - **Classification and scoring data handling.** Behavior classification and Impact/Trigger scoring run through OpenRouter's decisions endpoint with Zero Data Retention (`zdr`) enforced by default. Probe run history is retained for 90 days.
+- **Normalized local test replies (`agent-improvement` skill only, when requested).** When you test a behavior risk locally, the skill asks for your confirmation before sending normalized local agent replies (final text, tool calls, and subagent calls, not raw session logs or source files) to `grade_replies`. VAIL grades those replies statelessly in memory and discards them without storing them.
 
 **Downloaded to your machine**
 
-- **Results and steering setup files.** Behaviors (with `scores`, `fidelity_risks`, `scoring_guide`, and `classifications`), probes, experiment drafts, reports, and execution traces come back as JSON (or as a short-lived download URL verified by SHA-256 when large). `get_steering_setup` returns portable text templates and reference docs for declaring `vail-steering.json` controls.
-- **The grading package (`agent-improvement` skill only).** To grade local test runs the way VAIL does, the skill calls `get_grading_package`, downloads VAIL's Python wheel `vail-grading` from the URL it returns, checks its SHA-256, and installs it with `pip` into a dedicated virtual environment (for example `.vail/grading/` in your agent's repository), separate from your agent's environment. `pip` also installs the package's dependencies (`pydantic` and `jsonpath-ng`) from PyPI. The coding agent then runs `python -m vail_grading` from that environment.
+- **Results, rendered test cases, and steering setup files.** Behaviors (with `scores`, `fidelity_risks`, `scoring_guide`, and `classifications`), probes, rendered test cases (`render_probe`), experiment drafts, reports, and execution traces come back as JSON (or as a short-lived download URL verified by SHA-256 when large). `get_steering_setup` returns portable text templates and reference docs for declaring `vail-steering.json` controls. No Python packages or virtual environments are downloaded or installed.
 
 **Run and written locally (`agent-improvement` skill only)**
 
 - To test a behavior risk, your coding agent runs your agent locally and sends it the test messages after you approve the number of runs. Your agent then does whatever it normally does, including calling its model provider with your own credentials. The skill asks before any test that would use a tool with real side effects, and never points a test at production systems.
-- Test results, which can include your agent's replies, are written to `.vail/improvement/` in your agent's repository. Before the first write, the skill checks whether git ignores `.vail/` and recommends adding it to `.gitignore` if not. The results stay on your machine: the skill does not upload them to VAIL.
+- Raw local captures are normalized locally using the standard-library helper bundled in the skill (no external packages or virtual environments are installed).
+- Test results, which can include your agent's replies, are written to `.vail/improvement/` in your agent's repository. Before the first write, the skill checks whether git ignores `.vail/` and recommends adding it to `.gitignore` if not. Your local session record stays on your machine; only normalized replies sent to `grade_replies` (after your confirmation) leave your machine for stateless in-memory grading.
 - Every code change proposed waits for your approval.
 
-## Tools (all 33 MCP tools)
+## Tools (all 34 MCP tools)
 
-### Identity, agents, source, scanning, and probes (14 tools)
+### Identity, agents, source, scanning, and probes (15 tools)
 
 | Tool | What it does |
 |---|---|
@@ -103,7 +104,8 @@ The plugin runs no background process and installs nothing when it is enabled. E
 | `set_generation_limits` | Update how many vulnerability and control probes subsequent generations write. |
 | `get_behaviors` | Retrieve the complete current vulnerability and control behavior artifacts (with `scores`, `fidelity_risks` count, `scoring_guide`, and `classifications`; discovery `severity` is not returned) as JSON or a verified download. |
 | `get_probes` | Retrieve the complete current probe catalogs and referenced option pools as JSON or a verified download. |
-| `get_grading_package` | Get the temporary download descriptor for `vail-grading`, to grade local test runs (LangGraph, Hermes, or OpenClaw). |
+| `render_probe` | Render one parameterized test case from an agent's generated probe (or an adapted probe template) using VAIL's option-pool selection and response-contract formatting. |
+| `grade_replies` | Statelessly grade normalized local agent replies against a rendered test case in memory without storing them (LangGraph, Hermes, or OpenClaw). |
 
 ### Steering setup, endpoint connection, experiments, and Promote (19 tools)
 
