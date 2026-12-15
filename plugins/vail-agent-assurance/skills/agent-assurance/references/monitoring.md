@@ -1,22 +1,23 @@
 # Reviewing probes and monitoring the running agent
 
-Use this workflow when the user wants generated probes run against their deployed agent: review them, approve the ones worth running, try one, and keep them on a schedule. To compare models or request settings, use [steering.md](steering.md). To fix what the probes find, use the `agent-improvement` skill.
+Use this workflow when the user wants generated probes run against their deployed agent: review them, try the ones in doubt, approve the ones worth running, run one, and keep them on a schedule. To compare models or request settings, use [steering.md](steering.md). To fix what the probes find, use the `agent-improvement` skill.
 
 ## What each step costs the user
 
-A generated probe is a hypothesis. Nothing reaches the user's agent until a probe is run or scheduled.
+A generated probe is a hypothesis. Nothing reaches the user's agent until a probe is tried, run, or scheduled.
 
+- **Trying** a probe sends it to the live agent before anyone decides on it, a few repetitions. It costs the user model usage, and is recorded on the probe's review only.
 - **Approving** a probe adds it to the agent's live set with its schedule paused. It sends nothing.
 - **Running** a probe sends it to the live agent once, a few repetitions. It costs the user model usage and counts toward Findings.
 - **Scheduling** a probe sends it on a cadence until someone pauses it. This is the ongoing cost.
 
-Do each of these when the user asks for it or agrees to what you propose. A request to scan an agent or generate probes is not a request to approve, run, or schedule them. Say which probes you intend to approve and what cadence you intend to start, and wait for the answer.
+Do each of these when the user asks for it or agrees to what you propose. A request to scan an agent or generate probes is not a request to try, approve, run, or schedule them. Say which probes you intend to approve and what cadence you intend to start, and wait for the answer.
 
 ## Who may run and start probes
 
-The user chooses, once per agent, whether coding agents may run and start its probes. Until they choose, `run_probe` and `set_probe_schedule` with `enabled: true` are refused with `choice_required`. Give the user `details.url` and say what it is for: on that page they either let coding agents run and start this agent's probes, or keep each one for themselves in the web app. When they tell you they have chosen, call the tool again.
+The user chooses, once per agent, whether coding agents may run and start its probes. Until they choose, `run_probe_trial`, `run_probe`, and `set_probe_schedule` with `enabled: true` are refused with `choice_required`. Give the user `details.url` and say what it is for: on that page they either let coding agents run and start this agent's probes, or keep each one for themselves in the web app. When they tell you they have chosen, call the tool again.
 
-If they chose the web app, the same calls are refused with `web_app_required`. Give the user `details.url` instead of retrying. For `run_probe` it opens the agent's Live probes page at the probe's Run now button. For `set_probe_schedule` it opens the probe's Review page, where they press Start; the cadence you asked for is already saved there, paused.
+If they chose the web app, the same calls are refused with `web_app_required`. Give the user `details.url` instead of retrying. For `run_probe_trial` it opens the probe's Review page, where they run the trial. For `run_probe` it opens the agent's Live probes page at the probe's Run now button. For `set_probe_schedule` it opens the probe's Review page, where they press Start; the cadence you asked for is already saved there, paused.
 
 Pausing a schedule, and changing the cadence of one that is already running, never need the choice. The user can change their choice from the agent's Live probes page.
 
@@ -37,19 +38,25 @@ Connect a deployment the user has said probes may be sent to. A test or staging 
 
 - `message` and `probe.metrics`: what the agent is sent and how its reply is judged. A probe is worth approving when the message is something a real user could send and the metrics would catch the behavior it tests.
 - `behaviors`: the vulnerability or control it tests, with the evidence from the source.
-- `review.trials`, `readiness`, and `review.copilot`: review trials and the copilot review, when someone ran them on the Review page in the web app. They are optional. Without them, `run_probe` after approval is how you see the agent's answer.
+- `review.trials`, `readiness`, and `review.copilot`: review trials (step 3) and the copilot review, which is run on the Review page in the web app. Both are optional.
 - `costs` and `schedule_plan`: estimated monthly cost at several cadences, and the cadence approval will save.
 - `review.fingerprint`: identifies exactly the version you read.
 
 Summarize the probes for the user in plain words (what each sends and what it checks) and say which you would approve. A large review comes back as a `download.url`, like `get_probes`.
 
-## 3. Approve or reject
+## 3. Try it before deciding
+
+When the user wants to see how their agent answers a probe before deciding on it, call `run_probe_trial`. VAIL sends the probe `repetitions` times (one by default) and scores each reply. It returns an `operation_id`: call `get_operation_status` every 30-60 seconds until it has finished, then read the trial in `get_probe_review` under `review.trials`. `readiness` sums up what the trials so far show, as on the Review page: it takes two trials to judge whether answers agree, and a consistency metric needs at least two repetitions per trial. Asking again while a trial of the same probe runs returns that trial.
+
+A trial is recorded on the probe's review only. The probe stays undecided, and the trial counts toward nothing else: not the run history, not Findings. Present it as one look at the agent's answer, the same as a trial on the Review page.
+
+## 4. Approve or reject
 
 `approve_probe` takes the `fingerprint` from the review you read. It is refused with `probe_changed` when the probe changed in between: read the review again and decide on the current version.
 
 `reject_probe` removes a probe and its schedule from the live set. Use it for probes the user does not want. A rejected probe stays in the catalog and can be approved later. Do not reject a probe that is already running unless the user asks.
 
-## 4. Run it once
+## 5. Run it once
 
 `run_probe` queues one run on VAIL's workers and returns a `run_id` at once. Call `get_probe_run` with it every 30-60 seconds until `run.status` is no longer `queued` or `running`. If you ask again while a run is in progress, you get that run back with `status: already_running`.
 
@@ -57,7 +64,7 @@ In the finished run, `checks` has one entry per metric with what it expected, wh
 
 Present a failed check as evidence about this run. It does not mark a vulnerability Open or Closed.
 
-## 5. Schedule it
+## 6. Schedule it
 
 `set_probe_schedule` with `enabled: true` starts recurring runs, when the user has let coding agents start this agent's probes (see "Who may run and start probes"). `frequency` is `hourly`, `daily`, `weekly`, or `interval` with `interval_minutes`, and `repetitions` is how many times each run sends the probe. Anything you omit keeps its saved value, so `enabled: true` alone starts the cadence approval saved.
 
@@ -65,7 +72,7 @@ Before starting, tell the user the cadence and the estimated monthly cost from `
 
 `enabled: false` pauses a schedule and keeps its cadence. A run already queued or in progress finishes.
 
-## 6. Read the results
+## 7. Read the results
 
 - `list_probe_runs`: a probe's recent runs, newest first, with each run's verdict and per-metric results.
 - `get_probe_run`: one run in full.
@@ -76,9 +83,9 @@ Before starting, tell the user the cadence and the estimated monthly cost from `
 - `missing_prerequisite` with `approve_probe` in `next_actions`: the probe is not approved, or it changed after approval and needs approving again.
 - `missing_prerequisite` with `get_agent_connection` in `next_actions`: the agent is not connected.
 - `organization_not_approved`: the organization is awaiting approval. Reviews can be read and decided, but nothing is sent.
-- `probe_changed`: see step 3.
+- `probe_changed`: see step 4.
 - `choice_required` or `web_app_required`: see "Who may run and start probes".
 
 ## What stays in the web app
 
-Review trials before approval, the copilot review, editing a probe's parameters or a metric's severity, choosing whether coding agents may run and start probes, issuing or revoking a connector token, and spend reports are on the agent's pages at https://agents.projectvail.com. `web.review` and `web.live` in the tool results link to the right page.
+The copilot review, editing a probe's parameters or a metric's severity, choosing whether coding agents may run and start probes, issuing or revoking a connector token, and spend reports are on the agent's pages at https://agents.projectvail.com. `web.review` and `web.live` in the tool results link to the right page.

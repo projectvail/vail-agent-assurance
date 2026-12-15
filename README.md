@@ -212,6 +212,7 @@ Then enter your token in the plugin's settings form in Hermes Desktop (or store 
 |---|---|
 | `test_agent_connector` | Send a test message through an agent's outbound connector, and reach the agent through it once the test is answered. |
 | `list_probe_reviews`, `get_probe_review` | Read what the Review page shows for each probe: its status, review trials, estimated cost, and schedule. |
+| `run_probe_trial` | Try a probe against the running agent before deciding on it. The trial is recorded on the probe's review only. |
 | `approve_probe`, `reject_probe` | Approve a reviewed probe into the agent's live set with its schedule paused, or reject it and remove it. |
 | `run_probe` | Send an approved probe to the running agent once. |
 | `list_probe_runs`, `get_probe_run` | Read a probe's recent runs, and one run's replies and verdicts. |
@@ -231,7 +232,7 @@ Then enter your token in the plugin's settings form in Hermes Desktop (or store 
 | `get_experiment_report`, `get_experiment_execution` | Read experiment scores, fresh-baseline comparisons, winners, and per-execution traces and profile receipts. |
 | `get_promotion`, `preview_promotion`, `publish_promotion` | Check eligibility, preview the immutable GitHub diff and `plan_id`, and open a draft GitHub PR (never merges or deploys). |
 
-Running or scheduling a probe sends it to your live agent and costs model usage, so your coding agent does these when you ask. The first time your coding agent runs or starts a probe for an agent, it gives you a link where you choose whether coding agents may do that for the agent, or whether you start each probe in the web app. The [monitoring workflow](plugins/vail-agent-assurance/skills/agent-assurance/references/monitoring.md) covers the steps. Initial organization signup, GitHub App installation, and issuing a connector token happen in the VAIL web app. Testing and fixing source code locally uses the `agent-improvement` skill; comparing runtime/request settings and opening a draft PR uses the [steering workflow](plugins/vail-agent-assurance/skills/agent-assurance/references/steering.md).
+Running or scheduling a probe sends it to your live agent and costs model usage, so your coding agent does these when you ask. The first time your coding agent tries, runs, or starts a probe for an agent, it gives you a link where you choose whether coding agents may do that for the agent, or whether you start each probe in the web app. The [monitoring workflow](plugins/vail-agent-assurance/skills/agent-assurance/references/monitoring.md) covers the steps. Initial organization signup, GitHub App installation, and issuing a connector token happen in the VAIL web app. Testing and fixing source code locally uses the `agent-improvement` skill; comparing runtime/request settings and opening a draft PR uses the [steering workflow](plugins/vail-agent-assurance/skills/agent-assurance/references/steering.md).
 
 ## Repository layout
 

@@ -74,9 +74,9 @@ Upload sessions expire after an hour. If `complete_source_upload` reports `opera
 
 ## Reviewing probes and monitoring the running agent
 
-When the user wants generated probes run against their deployed agent, read and follow [references/monitoring.md](references/monitoring.md). It covers connecting the agent (`get_agent_connection`, `prepare_agent_connection`, or `test_agent_connector` for an agent behind the outbound connector), reading probe reviews (`list_probe_reviews`, `get_probe_review`), deciding on them (`approve_probe`, `reject_probe`), running one (`run_probe`), scheduling it (`set_probe_schedule`), and reading results (`list_probe_runs`, `get_probe_run`, `get_findings`).
+When the user wants generated probes run against their deployed agent, read and follow [references/monitoring.md](references/monitoring.md). It covers connecting the agent (`get_agent_connection`, `prepare_agent_connection`, or `test_agent_connector` for an agent behind the outbound connector), reading probe reviews (`list_probe_reviews`, `get_probe_review`), trying one before deciding (`run_probe_trial`), deciding on them (`approve_probe`, `reject_probe`), running one (`run_probe`), scheduling it (`set_probe_schedule`), and reading results (`list_probe_runs`, `get_probe_run`, `get_findings`).
 
-Approving a probe sends nothing. Running or scheduling one sends it to the user's live agent and costs them model usage, so do these when the user asks or agrees, never as an automatic follow-on to a scan. The first time you run or start a probe for an agent, the user chooses in the web app whether coding agents may: `choice_required` and `web_app_required` carry the link to give them.
+Approving a probe sends nothing. Trying, running, or scheduling one sends it to the user's live agent and costs them model usage, so do these when the user asks or agrees, never as an automatic follow-on to a scan. The first time you try, run, or start a probe for an agent, the user chooses in the web app whether coding agents may: `choice_required` and `web_app_required` carry the link to give them.
 
 ## Steering experiments and Promote
 
@@ -109,7 +109,7 @@ Save results to files only when the user asks, and where they ask.
 
 ## Boundaries and next steps
 
-Initial account signup, GitHub App installation, issuing a connector token, review trials and the copilot review of a probe, and resetting an agent happen in the VAIL web app at https://agents.projectvail.com. VAIL never merges promotion PRs or deploys changes to user infrastructure.
+Initial account signup, GitHub App installation, issuing a connector token, the copilot review of a probe, and resetting an agent happen in the VAIL web app at https://agents.projectvail.com. VAIL never merges promotion PRs or deploys changes to user infrastructure.
 
 For LangGraph, Hermes, or OpenClaw agents inside a private network that cannot be exposed to the internet, the user can connect them using the outbound-only VAIL agent connector container (setup guide at https://agents.projectvail.com/docs/guides/connector.md), then verify it with `test_agent_connector`. For plan details and limits, see https://agents.projectvail.com/pricing.md.
 
