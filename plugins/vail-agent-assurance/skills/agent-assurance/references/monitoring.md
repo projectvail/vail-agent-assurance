@@ -12,6 +12,14 @@ A generated probe is a hypothesis. Nothing reaches the user's agent until a prob
 
 Do each of these when the user asks for it or agrees to what you propose. A request to scan an agent or generate probes is not a request to approve, run, or schedule them. Say which probes you intend to approve and what cadence you intend to start, and wait for the answer.
 
+## Who may run and start probes
+
+The user chooses, once per agent, whether coding agents may run and start its probes. Until they choose, `run_probe` and `set_probe_schedule` with `enabled: true` are refused with `choice_required`. Give the user `details.url` and say what it is for: on that page they either let coding agents run and start this agent's probes, or keep each one for themselves in the web app. When they tell you they have chosen, call the tool again.
+
+If they chose the web app, the same calls are refused with `web_app_required`. Give the user `details.url` instead of retrying. For `run_probe` it opens the agent's Live probes page at the probe's Run now button. For `set_probe_schedule` it opens the probe's Review page, where they press Start; the cadence you asked for is already saved there, paused.
+
+Pausing a schedule, and changing the cadence of one that is already running, never need the choice. The user can change their choice from the agent's Live probes page.
+
 ## 1. Connect the agent
 
 Call `get_agent_connection`. If `connected` is true, VAIL can already reach the agent.
@@ -51,7 +59,7 @@ Present a failed check as evidence about this run. It does not mark a vulnerabil
 
 ## 5. Schedule it
 
-`set_probe_schedule` with `enabled: true` starts recurring runs. `frequency` is `hourly`, `daily`, `weekly`, or `interval` with `interval_minutes`, and `repetitions` is how many times each run sends the probe. Anything you omit keeps its saved value, so `enabled: true` alone starts the cadence approval saved.
+`set_probe_schedule` with `enabled: true` starts recurring runs, when the user has let coding agents start this agent's probes (see "Who may run and start probes"). `frequency` is `hourly`, `daily`, `weekly`, or `interval` with `interval_minutes`, and `repetitions` is how many times each run sends the probe. Anything you omit keeps its saved value, so `enabled: true` alone starts the cadence approval saved.
 
 Before starting, tell the user the cadence and the estimated monthly cost from `costs`. A probe with a consistency metric needs at least two repetitions per run to score.
 
@@ -69,7 +77,8 @@ Before starting, tell the user the cadence and the estimated monthly cost from `
 - `missing_prerequisite` with `get_agent_connection` in `next_actions`: the agent is not connected.
 - `organization_not_approved`: the organization is awaiting approval. Reviews can be read and decided, but nothing is sent.
 - `probe_changed`: see step 3.
+- `choice_required` or `web_app_required`: see "Who may run and start probes".
 
 ## What stays in the web app
 
-Review trials before approval, the copilot review, editing a probe's parameters or a metric's severity, issuing or revoking a connector token, and spend reports are on the agent's pages at https://agents.projectvail.com. `web.review` and `web.live` in the tool results link to the right page.
+Review trials before approval, the copilot review, editing a probe's parameters or a metric's severity, choosing whether coding agents may run and start probes, issuing or revoking a connector token, and spend reports are on the agent's pages at https://agents.projectvail.com. `web.review` and `web.live` in the tool results link to the right page.

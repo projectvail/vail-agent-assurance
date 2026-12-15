@@ -148,7 +148,7 @@ The plugin runs no background process and installs nothing when it is enabled. E
 | `preview_promotion` | Prepare an immutable GitHub diff, score evidence, and `plan_id` for a qualifying winner without publishing. |
 | `publish_promotion` | Publish a reviewed `plan_id` from `preview_promotion` as a draft GitHub pull request (never merges or deploys). |
 
-Running or scheduling a probe sends it to your live agent and costs model usage, so your coding agent does these when you ask. The [monitoring workflow](skills/agent-assurance/references/monitoring.md) covers the steps. Initial organization signup, GitHub App installation, and issuing a connector token happen in the VAIL web app.
+Running or scheduling a probe sends it to your live agent and costs model usage, so your coding agent does these when you ask. The first time your coding agent runs or starts a probe for an agent, it gives you a link where you choose whether coding agents may do that for the agent, or whether you start each probe in the web app. The [monitoring workflow](skills/agent-assurance/references/monitoring.md) covers the steps. Initial organization signup, GitHub App installation, and issuing a connector token happen in the VAIL web app.
 
 ## Support and license
 
