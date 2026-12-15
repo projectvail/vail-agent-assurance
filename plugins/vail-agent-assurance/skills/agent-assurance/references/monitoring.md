@@ -40,7 +40,7 @@ Connect a deployment the user has said probes may be sent to. A test or staging 
 
 - `message` and `probe.metrics`: what the agent is sent and how its reply is judged. A probe is worth approving when the message is something a real user could send and the metrics would catch the behavior it tests.
 - `behaviors`: the vulnerability or control it tests, with the evidence from the source.
-- `review.trials`, `readiness`, and `review.copilot`: review trials (step 3) and the copilot review, which is run on the Review page in the web app. Both are optional.
+- `review.trials`, `readiness`, and `review.copilot`: review trials and the copilot review (step 3). Both are optional.
 - `costs` and `schedule_plan`: estimated monthly cost at several cadences, and the cadence approval will save.
 - `review.fingerprint`: identifies exactly the version you read.
 
@@ -52,11 +52,17 @@ When the user wants to see how their agent answers a probe before deciding on it
 
 A trial is recorded on the probe's review only. The probe stays undecided, and the trial counts toward nothing else: not the run history, not Findings. Present it as one look at the agent's answer, the same as a trial on the Review page.
 
+For a second opinion on the probe itself, call `run_copilot_review`. VAIL's copilot reads the probe, the behaviors it tests, the agent's definition, and any trials, and says whether the probe is sound, what to change, and what schedule it recommends. Follow its `operation_id` the same way, then read `review.copilot` in `get_probe_review`. It sends nothing to the user's agent. Each probe gets a small allowance of copilot reviews per scan, shared with the web app, and the call is refused with `generation_limit_reached` once it is used, so run one when the user wants it or a probe is in doubt.
+
 ## 4. Approve or reject
 
 `approve_probe` takes the `fingerprint` from the review you read. It is refused with `probe_changed` when the probe changed in between: read the review again and decide on the current version.
 
 `reject_probe` removes a probe and its schedule from the live set. Use it for probes the user does not want. A rejected probe stays in the catalog and can be approved later. Do not reject a probe that is already running unless the user asks.
+
+`set_metric_severity` makes one of a probe's metrics `blocking` (failing it fails the run) or `informational` (reported, but the run can still pass). Use it when the user decides a check matters less, or more, than generation assumed. It makes a new version of the probe: its review goes back to pending with a new `fingerprint`, and a scheduled probe pauses until it is approved again, so say that before changing one that is running.
+
+A probe's `message` can name placeholders such as `{{customer.name}}`, filled on each run from a pool of cases. To change those values, call `get_probe_parameters`, edit its `parameters`, and pass them to `preview_probe_parameters`. It checks every case and says which pools would change and which other probes share them (those keep their current values). Show the user the change, then call `apply_probe_parameters` with the preview's `apply` fields. That changes only this probe, which goes back to pending review. It is refused while the probe is scheduled or has runs in progress.
 
 ## 5. Run it once
 
@@ -79,6 +85,7 @@ Before starting, tell the user the cadence and the estimated monthly cost from `
 - `list_probe_runs`: a probe's recent runs, newest first, with each run's verdict and per-metric results.
 - `get_probe_run`: one run in full.
 - `get_findings`: across all scheduled probes, which requirements keep failing, their failure rates, trends, and recent failing examples. Use it for the overall picture once schedules have run for a while.
+- `get_probe_spend`: what the live probes have cost over the last 1 to 30 days, by probe and by day, with a monthly projection. Pass the user's own model prices when they give them; VAIL's defaults are an estimate.
 
 ## When something is refused
 
@@ -90,4 +97,4 @@ Before starting, tell the user the cadence and the estimated monthly cost from `
 
 ## What stays in the web app
 
-The copilot review, editing a probe's parameters or a metric's severity, choosing whether coding agents may run and start probes, issuing or revoking a connector token, and spend reports are on the agent's pages at https://agents.projectvail.com. `web.review` and `web.live` in the tool results link to the right page.
+Choosing whether coding agents may run and start probes, and issuing or revoking a connector token are on the agent's pages at https://agents.projectvail.com. `web.review` and `web.live` in the tool results link to the right page.

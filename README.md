@@ -213,10 +213,14 @@ Then enter your token in the plugin's settings form in Hermes Desktop (or store 
 | `test_agent_connector` | Send a test message through an agent's outbound connector, and reach the agent through it once the test is answered. |
 | `list_probe_reviews`, `get_probe_review` | Read what the Review page shows for each probe: its status, review trials, estimated cost, and schedule. |
 | `run_probe_trial` | Try a probe against the running agent before deciding on it. The trial is recorded on the probe's review only. |
+| `run_copilot_review` | Ask VAIL's copilot to review a probe, as the Review page does. |
 | `approve_probe`, `reject_probe` | Approve a reviewed probe into the agent's live set with its schedule paused, or reject it and remove it. |
+| `set_metric_severity` | Make a probe's metric blocking or informational. |
+| `get_probe_parameters`, `preview_probe_parameters`, `apply_probe_parameters` | Read, check, and apply the values a probe's placeholders are filled from. |
 | `run_probe` | Send an approved probe to the running agent once. |
 | `list_probe_runs`, `get_probe_run` | Read a probe's recent runs, and one run's replies and verdicts. |
 | `set_probe_schedule` | Start, pause, or change an approved probe's recurring runs. |
+| `get_probe_spend` | Report what the live probes have cost, by probe and by day. |
 
 ### Steering setup, endpoint connection, experiments, and Promote (19 tools)
 
