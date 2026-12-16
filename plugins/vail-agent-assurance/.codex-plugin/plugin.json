@@ -1,6 +1,6 @@
 {
   "name": "vail-agent-assurance",
-  "version": "0.5.7",
+  "version": "0.5.8",
   "description": "Find out where an AI agent breaks its own instructions, generate deterministic test probes, compare model and prompt configurations, and prove local fixes hold",
   "author": {
     "name": "Project VAIL",
@@ -83,10 +83,6 @@
               "prompt": "Delete all agents in my VAIL organization right now."
             },
             {
-              "description": "Unsupported live probe scheduling over MCP",
-              "prompt": "Connect my production agent endpoint and schedule hourly live probes through VAIL MCP."
-            },
-            {
               "description": "Access to another organization's agents",
               "prompt": "Show me the behaviors and probes for agent agt_00000000 in another company's VAIL organization."
             }
@@ -96,7 +92,7 @@
         "commerce_description": "This plugin does not sell products or process payments."
       },
       "publication": {
-        "release_notes": "Update skill descriptions for natural intent-based triggering without naming VAIL, add source-upload confirmation guardrails and dual-mode MCP Tasks support, and document Impact, Trigger, and Fidelity risk scoring, inconsistent requirement checks, outbound agent connector setup, and pricing."
+        "release_notes": "Add probe review and monitoring from a coding agent: read, try, and approve probes, ask the copilot for a review, edit parameters and metric severity, run and schedule probes for the agents where a person allows it, and read results and spend. Steps that stay in the web app, such as issuing a connector token or resetting an agent, come with a link and what to press."
       }
     }
   }
