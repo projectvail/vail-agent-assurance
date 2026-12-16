@@ -89,7 +89,7 @@ Before starting, tell the user the cadence and the estimated monthly cost from `
 
 ## When something is refused
 
-- `missing_prerequisite` with `approve_probe` in `next_actions`: the probe is not approved, or it changed after approval and needs approving again.
+- `missing_prerequisite` with `approve_probe` in `next_actions`: the probe is not approved, or it changed after approval and needs approving again. When its parameter values changed, `details.url` is its Review page: ask the user whether to approve it yourself or give them the link.
 - `missing_prerequisite` with `get_agent_connection` in `next_actions`: the agent is not connected.
 - `organization_not_approved`: the organization is awaiting approval. Reviews can be read and decided, but nothing is sent.
 - `probe_changed`: see step 4.
