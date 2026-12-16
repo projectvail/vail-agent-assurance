@@ -32,7 +32,7 @@ Call `run_experiment` once with `phase: "steering"`, the latest `revision`, a fr
 
 This single job freezes the reviewed cases, completes the initial baseline, and continues into optimization. Each candidate and its fresh baseline use the same comparison count, frozen when comparison begins. Later candidates carry accepted improvements forward. A baseline score of 100% stops the search; otherwise the loop stops at 100%, its budget or candidate limits, or `patience` attempts without improvement.
 
-If your client runs `run_experiment` as a background MCP task (`io.modelcontextprotocol/tasks`), wait for task completion; if it returns a queued or running `job_id`, poll `get_experiment_job` every 30-60 seconds (`get_operation_status` is for `scan_agent`, `classify_behaviors`, `generate_probes`, and `test_agent_connector`). After completion, inspect `get_experiment_report`, and pass IDs from `execution_index` to `get_experiment_execution` to read responses, tool traces, failed checks, and settings reported by the agent.
+If your client runs `run_experiment` as a background MCP task (`io.modelcontextprotocol/tasks`), wait for task completion; if it returns a queued or running `job_id`, poll `get_experiment_job` every 30-60 seconds (`get_operation_status` is for `scan_agent`, `classify_behaviors`, `generate_probes`, `test_agent_connector`, `run_probe_trial`, and `run_copilot_review`). After completion, inspect `get_experiment_report`, and pass IDs from `execution_index` to `get_experiment_execution` to read responses, tool traces, failed checks, and settings reported by the agent.
 
 ### Optional baseline review or manual comparison
 
