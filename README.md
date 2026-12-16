@@ -187,7 +187,7 @@ Then enter your token in the plugin's settings form in Hermes Desktop (or store 
 
 [`examples/trust-safety-desk`](examples/trust-safety-desk/) is a team of four Hermes bots to try both plugins on.
 
-## What it can do (all 45 MCP tools)
+## What it can do (all 52 MCP tools)
 
 ### Identity, agents, source, scanning, and probes (17 tools)
 
@@ -200,13 +200,13 @@ Then enter your token in the plugin's settings form in Hermes Desktop (or store 
 | `scan_agent` | Generate the agent's context, discover vulnerability and control behaviors, and automatically classify vulnerabilities against the five security taxonomies and `model_based` attribution. |
 | `classify_behaviors` | Classify or re-classify vulnerability behaviors against Cisco AI Security & Safety v2.0.0, OWASP Agentic Top 10 2026, OWASP LLM Top 10 2026, MITRE ATLAS v2026.09, and NIST AI 100-2 E2025 (with `model_based` attribution; human overrides are preserved). |
 | `generate_probes`, `set_generation_limits` | Write probes and option pools, then score every vulnerability behavior (including behaviors without probes; controls are not scored) on Impact, Trigger, and Fidelity-risk membership, and configure probe limits. |
-| `get_operation_status` | Poll progress, substeps (`generate_context`, `discover_behaviors`, `generate_probes`, `score_behaviors`), warnings, and outcomes for scans, classifications, probe generation, and connector tests. |
+| `get_operation_status` | Poll progress, substeps (`generate_context`, `discover_behaviors`, `generate_probes`, `score_behaviors`), warnings, and outcomes for scans, classifications, probe generation, connector tests, review trials, and copilot reviews. |
 | `get_behaviors`, `get_probes` | Retrieve the complete current behavior artifact (with `scores`, `fidelity_risks` count, `scoring_guide`, and `classifications`; discovery `severity` is not returned) and probe artifact as JSON or verified downloads. |
 | `set_vulnerability_status` | Mark a vulnerability `open` or `closed` across all versions of an agent, with an optional note. |
 | `get_findings` | Read what has failed across live probe runs: one finding per requirement, with failure rates, trends, and recent failing examples. |
 | `render_probe`, `grade_replies` | Render parameterized probe test cases and statelessly grade normalized local agent replies in memory without storing them or installing a local package (LangGraph, Hermes, or OpenClaw). |
 
-### Probe review and monitoring of the running agent (9 tools)
+### Probe review and monitoring of the running agent (16 tools)
 
 | Tool | What it does |
 |---|---|

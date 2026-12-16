@@ -87,7 +87,7 @@ The plugin runs no background process and installs nothing when it is enabled. E
 - Test results, which can include your agent's replies, are written to `.vail/improvement/` in your agent's repository. Before the first write, the skill checks whether git ignores `.vail/` and recommends adding it to `.gitignore` if not. Your local session record stays on your machine; only normalized replies sent to `grade_replies` (after your confirmation) leave your machine for stateless in-memory grading.
 - Every code change proposed waits for your approval.
 
-## Tools (all 45 MCP tools)
+## Tools (all 52 MCP tools)
 
 ### Identity, agents, source, scanning, and probes (17 tools)
 
@@ -102,7 +102,7 @@ The plugin runs no background process and installs nothing when it is enabled. E
 | `scan_agent` | Asynchronously generate context, discover vulnerability and control behaviors, and automatically classify vulnerabilities against the five security taxonomies and `model_based` attribution. |
 | `classify_behaviors` | Classify or re-classify discovered vulnerability behaviors against Cisco AI Security & Safety v2.0.0, OWASP Agentic Top 10 2026, OWASP LLM Top 10 2026, MITRE ATLAS v2026.09, and NIST AI 100-2 E2025 (plus `model_based` attribution; preserves human overrides). |
 | `generate_probes` | Asynchronously write vulnerability and control probes plus shared option pools, then score every vulnerability behavior (including those without probes; controls are not scored) on Impact, Trigger, and Fidelity-risk membership. |
-| `get_operation_status` | Poll queued, running, succeeded, or failed state and substeps (`generate_context`, `discover_behaviors`, `generate_probes`, `score_behaviors`) for `scan_agent`, `classify_behaviors`, `generate_probes`, or `test_agent_connector`. |
+| `get_operation_status` | Poll queued, running, succeeded, or failed state and substeps (`generate_context`, `discover_behaviors`, `generate_probes`, `score_behaviors`) for `scan_agent`, `classify_behaviors`, `generate_probes`, `test_agent_connector`, `run_probe_trial`, or `run_copilot_review`. |
 | `set_generation_limits` | Update how many vulnerability and control probes subsequent generations write. |
 | `get_behaviors` | Retrieve the complete current vulnerability and control behavior artifacts (with `scores`, `fidelity_risks` count, `scoring_guide`, and `classifications`; discovery `severity` is not returned) as JSON or a verified download. |
 | `get_probes` | Retrieve the complete current probe catalogs and referenced option pools as JSON or a verified download. |
@@ -111,7 +111,7 @@ The plugin runs no background process and installs nothing when it is enabled. E
 | `render_probe` | Render one parameterized test case from an agent's generated probe (or an adapted probe template) using VAIL's option-pool selection and response-contract formatting. |
 | `grade_replies` | Statelessly grade normalized local agent replies against a rendered test case in memory without storing them (LangGraph, Hermes, or OpenClaw). |
 
-### Probe review and monitoring of the running agent (9 tools)
+### Probe review and monitoring of the running agent (16 tools)
 
 | Tool | What it does |
 |---|---|
