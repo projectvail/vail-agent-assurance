@@ -7,10 +7,10 @@ This repository packages `vail-agent-assurance` as a plugin marketplace for **Cl
 It bundles:
 
 - a connection to VAIL's hosted MCP server at `https://agents.projectvail.com/mcp` (OAuth 2.1),
-- the `agent-assurance` skill, which guides your coding agent through source collection, scanning, security framework classification, probe generation, Impact/Trigger/Fidelity risk scoring, steering experiments, and draft PR promotion, and
+- the `agent-assurance` skill, which guides your coding agent through source collection, scanning, security framework classification, probe generation, Impact/Trigger/Fidelity risk scoring, deterministic triage briefs (`get_triage_report`) with audience reframing, steering experiments, and draft PR promotion, and
 - the `agent-improvement` skill, which works through an agent's behavior risks with you: testing them against a local copy of the agent, graded the exact way VAIL grades them (including nested consistency checks for contradictory rules), and fixing what the tests show.
 
-There is no local MCP server, Python package, or VAIL CLI to install, and you don't need AWS credentials. Your coding agent uploads files with its ordinary shell tools, and local test rendering and grading run over VAIL's hosted MCP tools (`render_probe` and `grade_replies`). [What the plugin sends and downloads](plugins/vail-agent-assurance/README.md#what-the-plugin-sends-and-downloads) lists it all.
+There is no local MCP server, Python package, or VAIL CLI to install, and you don't need AWS credentials. Your coding agent collects source from a connected GitHub repository, uploads local files over HTTPS with its shell tools, or stages UTF-8 files directly over MCP (`upload_source_files`) when running in a network-sandboxed shell such as Codex, and local test rendering and grading run over VAIL's hosted MCP tools (`render_probe` and `grade_replies`). [What the plugin sends and downloads](plugins/vail-agent-assurance/README.md#what-the-plugin-sends-and-downloads) lists it all.
 
 ## Supported platforms
 
