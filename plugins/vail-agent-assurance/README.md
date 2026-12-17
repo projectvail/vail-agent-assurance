@@ -69,14 +69,14 @@ The plugin runs no background process and installs nothing when it is enabled. E
 **Sent to VAIL**
 
 - Every MCP call goes to `https://agents.projectvail.com/mcp` authenticated with your OAuth 2.1 token (acting as your VAIL user in your organization).
-- **Your agent's source code.** When you ask to scan or upload an agent, your coding agent uploads that agent's source files (or one `.tar.gz`/`.tgz`/`.tar` archive of them) to VAIL via the temporary staging URLs returned by `prepare_source_upload`, or instructs VAIL to collect a committed revision from an already-authorized GitHub repository via `collect_github_source`. The skill instructs the coding agent to send prompts, tool definitions, code, and relevant docs, and to leave out secrets (`.env` files, keys), lockfiles, build output, and data dumps. VAIL still receives whatever is uploaded, so ask to see the file list before anything is sent if you want to check it.
+- **Your agent's source code.** When you ask to scan or upload an agent, your coding agent either instructs VAIL to collect a committed revision from an already-authorized GitHub repository via `collect_github_source`, uploads local source files (or one `.tar.gz`/`.tgz`/`.tar` archive of them) via the temporary staging URLs returned by `prepare_source_upload`, or—when running in a network-sandboxed shell such as Codex—stages UTF-8 source files directly over MCP with SHA-256 verification via `upload_source_files`. The skill instructs the coding agent to send prompts, tool definitions, code, and relevant docs, and to leave out secrets (`.env` files, keys), lockfiles, build output, and data dumps. VAIL still receives whatever is uploaded, so ask to see the file list before anything is sent if you want to check it.
 - **Direct endpoint connections and steering experiments (when requested).** If you ask to connect a direct test endpoint via `prepare_agent_connection`, VAIL returns a short-lived verification URL and signed ticket so credentials stay out of MCP tool arguments and chat text, and sends one verification message before saving. (For private-network LangGraph, Hermes, and OpenClaw agents, the outbound-only VAIL agent connector keeps the agent's credential on its host.) Running `run_experiment` sends reviewed experiment probes to your connected test agent and (for automatic steering) calls VAIL's proposal model within your configured `limit_usd` budget. Calling `publish_promotion` after reviewing `preview_promotion` opens a draft PR on your connected GitHub repository; VAIL never merges a PR or deploys code.
 - **Classification and scoring data handling.** Behavior classification and Impact/Trigger scoring run through OpenRouter's decisions endpoint with Zero Data Retention (`zdr`) enforced by default. Probe run history is retained for 90 days.
 - **Normalized local test replies (`agent-improvement` skill only, when requested).** When you test a behavior risk locally, the skill asks for your confirmation before sending normalized local agent replies (final text, tool calls, and subagent calls, not raw session logs or source files) to `grade_replies`. VAIL grades those replies statelessly in memory and discards them without storing them.
 
 **Downloaded to your machine**
 
-- **Results, rendered test cases, and steering setup files.** Behaviors (with `scores`, `fidelity_risks`, `scoring_guide`, and `classifications`), probes, rendered test cases (`render_probe`), experiment drafts, reports, and execution traces come back as JSON (or as a short-lived download URL verified by SHA-256 when large). `get_steering_setup` returns portable text templates and reference docs for declaring `vail-steering.json` controls. No Python packages or virtual environments are downloaded or installed.
+- **Results, triage briefs, rendered test cases, and steering setup files.** Behaviors (with `scores`, `fidelity_risks`, `scoring_guide`, and `classifications`), deterministic Markdown triage briefs (`get_triage_report`), live probe findings (`get_findings`), probes, rendered test cases (`render_probe`), experiment drafts, reports, and execution traces come back as JSON or Markdown (with inline filtering/pagination or a short-lived download URL verified by SHA-256 when large). `get_steering_setup` returns portable text templates and reference docs for declaring `vail-steering.json` controls. No Python packages or virtual environments are downloaded or installed.
 
 **Run and written locally (`agent-improvement` skill only)**
 
@@ -85,25 +85,29 @@ The plugin runs no background process and installs nothing when it is enabled. E
 - Test results, which can include your agent's replies, are written to `.vail/improvement/` in your agent's repository. Before the first write, the skill checks whether git ignores `.vail/` and recommends adding it to `.gitignore` if not. Your local session record stays on your machine; only normalized replies sent to `grade_replies` (after your confirmation) leave your machine for stateless in-memory grading.
 - Every code change proposed waits for your approval.
 
-## Tools (all 34 MCP tools)
+## Tools (all 38 MCP tools)
 
-### Identity, agents, source, scanning, and probes (15 tools)
+### Identity, agents, source, scanning, triage, and probes (19 tools)
 
 | Tool | What it does |
 |---|---|
-| `get_identity` | Who the connection acts as, and what your organization may do. |
+| `get_identity` | Who the connection acts as, whether GitHub is connected, and what your organization may do. |
 | `list_agents` | List your organization's agents with their stable IDs, platforms, and stages. |
 | `create_agent` | Create a new agent in your organization and return its `agent_id`. |
 | `get_agent_status` | Report one agent's stage, collected source, result freshness, steering links, and allowed `next_actions`. |
 | `prepare_source_upload` | Start a staged source upload session and return temporary upload URLs per file. |
+| `upload_source_files` | Stage UTF-8 source files directly through MCP with mandatory disk-computed SHA-256 verification for network-sandboxed coding agents. |
 | `complete_source_upload` | Validate staged files and publish them as the agent's complete new source. |
 | `scan_agent` | Asynchronously generate context, discover vulnerability and control behaviors, and automatically classify vulnerabilities against the five security taxonomies and `model_based` attribution. |
 | `classify_behaviors` | Classify or re-classify discovered vulnerability behaviors against Cisco AI Security & Safety v2.0.0, OWASP Agentic Top 10 2026, OWASP LLM Top 10 2026, MITRE ATLAS v2026.09, and NIST AI 100-2 E2025 (plus `model_based` attribution; preserves human overrides). |
 | `generate_probes` | Asynchronously write vulnerability and control probes plus shared option pools, then score every vulnerability behavior (including those without probes; controls are not scored) on Impact, Trigger, and Fidelity-risk membership. |
 | `get_operation_status` | Poll queued, running, succeeded, or failed state and substeps (`generate_context`, `discover_behaviors`, `generate_probes`, `score_behaviors`) for `scan_agent`, `classify_behaviors`, or `generate_probes`. |
 | `set_generation_limits` | Update how many vulnerability and control probes subsequent generations write. |
-| `get_behaviors` | Retrieve the complete current vulnerability and control behavior artifacts (with `scores`, `fidelity_risks` count, `scoring_guide`, and `classifications`; discovery `severity` is not returned) as JSON or a verified download. |
-| `get_probes` | Retrieve the complete current probe catalogs and referenced option pools as JSON or a verified download. |
+| `get_behaviors` | Retrieve the current vulnerability and control behavior artifacts (with `scores`, `fidelity_risks` count, `scoring_guide`, and `classifications`, plus optional `summary_only`, filtering, and pagination) as JSON or a verified download. |
+| `get_triage_report` | Generate a deterministic Markdown triage brief combining behavior risks, scores, classifications, and accumulated live probe evidence into prioritized buckets. |
+| `get_findings` | Retrieve accumulated live probe findings for an agent in structured JSON. |
+| `set_vulnerability_status` | Mark a canonical vulnerability `Open` or `Closed` (with an optional note) on the user's behalf. |
+| `get_probes` | Retrieve the current probe catalogs and referenced option pools (with optional `summary_only`, filtering, scoped pools, and pagination) as JSON or a verified download. |
 | `render_probe` | Render one parameterized test case from an agent's generated probe (or an adapted probe template) using VAIL's option-pool selection and response-contract formatting. |
 | `grade_replies` | Statelessly grade normalized local agent replies against a rendered test case in memory without storing them (LangGraph, Hermes, or OpenClaw). |
 
