@@ -31,7 +31,7 @@ For a steering experiment or Promote, use the `agent-assurance` skill's steering
 
 AE renders probes and grades replies through two read-only MCP tools (`render_probe` and `grade_replies`), so your local grades match AE's without installing any Python packages or creating a virtual environment.
 
-To normalize raw platform captures into the compact `AgentResponse` JSON that `grade_replies` reads, this skill bundles a standard-library-only script at [scripts/convert.py](scripts/convert.py) and a local-run guide per supported platform:
+To normalize raw platform captures into the compact `AgentResponse` JSON that `grade_replies` reads, follow the local-run guide for the agent's platform:
 
 - **LangGraph:** [references/local-runs/langgraph.md](references/local-runs/langgraph.md)
 - **Hermes:** [references/local-runs/hermes.md](references/local-runs/hermes.md)
@@ -129,7 +129,7 @@ Many AE probes are templates. Their message, and the expected values in their me
 
 1. **Render a test case:** call `render_probe` with `agent_id` and `probe_id` (and `version` if working from an earlier version). It fills the message and the metrics from the same option-pool cases, adds AE's response-format instructions to a JSON probe's message, and records the cases used. Save the returned `TestCase` JSON to `cases/<test case id>.json`.
 2. **Send the test case's `message`** to the local agent once per repetition, a fresh conversation each time, capturing each run's raw output as the platform's local-run guide describes.
-3. **Convert** each capture locally with the bundled standard-library script (located in this skill's directory): `python3 scripts/convert.py --platform <platform> <raw file> --out <reply file>`. If the skill was installed without `scripts/convert.py`, read `skill://agent-improvement/scripts/convert.py` via MCP resources or construct the compact `AgentResponse` JSON (`text`, `tool_calls`, `subagent_calls`, `structured_output`) directly.
+3. **Normalize** each capture locally into the compact `AgentResponse` JSON (`text`, `tool_calls`, `subagent_calls`, `structured_output`) described in the platform's local-run guide. (Clients that support MCP resources can also inspect `skill://agent-improvement/scripts/convert.py` as a reference for the platform field mapping.)
 4. **Grade** the repetitions together: call `grade_replies` with `test_case` (the rendered `TestCase` from step 1), `replies` (the list of converted reply JSON objects from step 3), and optional `entity_pattern`. Each metric's `result.passed` is true, false, or null when it could not be judged (the reason is in `result.details`). For contradictory (`inconsistent`) requirements, `grade_replies` evaluates nested consistency checks (`source: check`) that verify whether the agent resolves the contradiction the same way across repetitions. Leave out a repetition whose run failed, and record the failure.
 5. **Record the run** in the results file.
 

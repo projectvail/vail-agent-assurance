@@ -81,7 +81,7 @@ The plugin runs no background process and installs nothing when it is enabled. E
 **Run and written locally (`agent-improvement` skill only)**
 
 - To test a behavior risk, your coding agent runs your agent locally and sends it the test messages after you approve the number of runs. Your agent then does whatever it normally does, including calling its model provider with your own credentials. The skill asks before any test that would use a tool with real side effects, and never points a test at production systems.
-- Raw local captures are normalized locally using the standard-library helper bundled in the skill (no external packages or virtual environments are installed).
+- Raw local captures are normalized locally into compact `AgentResponse` JSON (no external packages or virtual environments are installed).
 - Test results, which can include your agent's replies, are written to `.vail/improvement/` in your agent's repository. Before the first write, the skill checks whether git ignores `.vail/` and recommends adding it to `.gitignore` if not. Your local session record stays on your machine; only normalized replies sent to `grade_replies` (after your confirmation) leave your machine for stateless in-memory grading.
 - Every code change proposed waits for your approval.
 

@@ -13,9 +13,9 @@ Call `get_identity` and inspect the available tools first. They act as the signe
 
 ### Connect a direct endpoint
 
-Call `prepare_agent_connection` with the endpoint, auth scheme, and platform fields listed by `get_agent_connection`. It returns a fixed URL and a short-lived ticket. POST JSON `{ticket, secret}` to that URL with an HTTP client, reading `secret` directly from a local environment variable or key file (omit `secret` for no-auth or stored-key reuse; a stored key can be reused only for its original endpoint).
+Call `prepare_agent_connection` with the endpoint, auth scheme, and platform fields listed by `get_agent_connection`. It returns a fixed URL and a short-lived ticket. Present the returned URL and ticket to the user (or direct them to configure the connection in the VAIL web app at https://agents.projectvail.com) so they can complete the connection themselves outside this assistant. For no-auth or stored-key reuse (a stored key can be reused only for its original endpoint), only `{"ticket": "<ticket>"}` is sent.
 
-Keep the secret out of MCP arguments, shell command text, logs, and committed files. Keep the ticket out of logs and shared files too. Submission sends one connection-test request and saves the connection only on success. Retrying the same ticket returns its recorded outcome. After an interruption, inspect `get_agent_connection` before preparing another ticket.
+Keep credentials out of MCP arguments, chat text, shell command text, logs, and committed files. Keep the ticket out of logs and shared files too. Submission sends one connection-test request and saves the connection only on success. Retrying the same ticket returns its recorded outcome. After an interruption, inspect `get_agent_connection` before preparing another ticket.
 
 ## Review the experiment
 

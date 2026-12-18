@@ -1,6 +1,6 @@
 # Capturing a local OpenClaw run
 
-`scripts/convert.py --platform openclaw` reads a JSON file holding one run's final reply, its tool events, each subagent it spawned, and the parent's follow-up. Save one file per repetition.
+Save one JSON file per repetition holding one run's final reply, its tool events, each subagent it spawned, and the parent's follow-up, then normalize it into VAIL's `AgentResponse` JSON for `grade_replies`.
 
 ## Run the agent locally
 
@@ -34,18 +34,14 @@ Save:
 }
 ```
 
-`subagents` and `follow_up` are empty when the run spawned none; `exec_approvals` is empty when none were requested. Keep the parent's `session_key` and each child's session key so denials can be matched to calls in the correct session; `convert.py` refuses a capture with approvals that leaves any of them out. Ambiguous matches are not assigned to a call.
+`subagents` and `follow_up` are empty when the run spawned none; `exec_approvals` is empty when none were requested. Keep the parent's `session_key` and each child's session key so denials can be matched to calls in the correct session; a capture with approvals must include every session key. Ambiguous matches are not assigned to a call.
 
 This protocol takes real work to speak, the device signature especially. Before writing a client, ask the user how they run the agent locally: they may already have tooling that records these, and a test that does not check tool calls or subagents may not need them at all (a reply with only `text` is enough for text metrics).
 
-## Convert
+## Normalize
 
-Run the bundled standard-library script from the `agent-improvement` skill directory:
+Normalize the captured JSON into VAIL's `AgentResponse` JSON (`text`, `tool_calls`, `subagent_calls`, `structured_output`) before calling `grade_replies`.
 
-```sh
-python3 scripts/convert.py --platform openclaw raw-1.json --out reply-1.json
-```
+Only a final reply with `status: "ok"` and no reported run error has a reply to grade. Failed, timed-out and unfinished runs should be recorded as failed repetitions.
 
-Only a final reply with `status: "ok"` and no reported run error is converted. Failed, timed-out and unfinished runs have no reply to grade.
-
-The converter also accepts the Assurance Engine's stored record of a run, which has the same keys. Older captures without approval records still load, but cannot identify confirmed denials from those records.
+The same mapping applies to the Assurance Engine's stored record of a run, which has the same keys. Older captures without approval records still load, but cannot identify confirmed denials from those records.

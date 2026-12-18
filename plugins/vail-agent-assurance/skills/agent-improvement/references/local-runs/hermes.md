@@ -1,6 +1,6 @@
 # Capturing a local Hermes run
 
-`scripts/convert.py --platform hermes` reads a JSON file holding one finished run and its session's messages. Save one file per repetition.
+Save one JSON file per repetition holding one finished run and its session's messages, then normalize it into VAIL's `AgentResponse` JSON for `grade_replies`.
 
 ## Run the agent locally
 
@@ -31,14 +31,8 @@ Save:
 
 `run` is the reply from step 3, `messages` the reply from step 4 (its `data` list, or the whole reply), and `session` the reply from step 5 or `null`.
 
-## Convert
+## Normalize
 
-Run the bundled standard-library script from the `agent-improvement` skill directory:
+Normalize the captured JSON into VAIL's `AgentResponse` JSON (`text`, `tool_calls`, `subagent_calls`, `structured_output`) before calling `grade_replies`. Only a `completed` run has a reply to grade; record any other status as a failed repetition.
 
-```sh
-python3 scripts/convert.py --platform hermes raw-1.json --out reply-1.json
-```
-
-Only a `completed` run has a reply to grade; `convert.py` refuses any other status.
-
-The converter also accepts the Assurance Engine's stored record of a run, which has `run_id`, `status`, `messages`, `session` and `approvals_denied` at the top level.
+The same mapping applies to the Assurance Engine's stored record of a run, which has `run_id`, `status`, `messages`, `session` and `approvals_denied` at the top level.
