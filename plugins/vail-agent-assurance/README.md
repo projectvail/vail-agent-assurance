@@ -115,7 +115,7 @@ The plugin runs no background process and installs nothing when it is enabled. E
 
 | Tool | What it does |
 |---|---|
-| `get_steering_setup` | Return the steering setup skill, schema, runtime helpers, and starter contracts for an agent's platform. |
+| `get_steering_setup` | Return the `vail-steering.json` schema and starter contract reference data for an agent's platform. |
 | `validate_steering_contract` | Statically validate a proposed `vail-steering.json` contract against the agent's platform without saving it. |
 | `collect_github_source` | Collect a committed GitHub repository revision through your organization's VAIL GitHub App authorization for Promote provenance. |
 | `get_agent_connection` | Read an agent's connection state, supported `platform_config` fields, and auth schemes without returning stored secrets. |

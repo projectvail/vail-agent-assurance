@@ -31,13 +31,13 @@ For a steering experiment or Promote, use the `agent-assurance` skill's steering
 
 AE renders probes and grades replies through two read-only MCP tools (`render_probe` and `grade_replies`), so your local grades match AE's without installing any Python packages or creating a virtual environment.
 
-To normalize raw platform captures into the compact `AgentResponse` JSON that `grade_replies` reads, follow the local-run guide for the agent's platform:
+To normalize raw platform captures into the compact `AgentResponse` JSON that `grade_replies` reads, follow [references/agent-response-format.md](references/agent-response-format.md) and the local-run guide for the agent's platform:
 
 - **LangGraph:** [references/local-runs/langgraph.md](references/local-runs/langgraph.md)
 - **Hermes:** [references/local-runs/hermes.md](references/local-runs/hermes.md)
 - **OpenClaw:** [references/local-runs/openclaw.md](references/local-runs/openclaw.md)
 
-Read the guide for the agent's platform before the first test. For an agent on another platform, local conversion with AE's platform parsers is not available yet: you can still address behavior risks that need no test, or pass compact `AgentResponse` objects (`text`, `tool_calls`, `subagent_calls`, `structured_output`) to `grade_replies` when you can capture them directly.
+Read [references/agent-response-format.md](references/agent-response-format.md) and the guide for the agent's platform before the first test. For an agent on another platform without a local-run guide, you can still address behavior risks that need no test, or construct `AgentResponse` JSON (`text`, `tool_calls`, `subagent_calls`, `structured_output`) directly from your local captures and pass it to `grade_replies`.
 
 **Data boundary:** `grade_replies` is stateless (replies are graded in memory and not stored on VAIL's servers), but calling it sends normalized local replies to VAIL's MCP server. Confirm with the user before sending local replies to `grade_replies` for the first time in a session, and never run local tests against production systems or real secrets.
 
@@ -129,7 +129,7 @@ Many AE probes are templates. Their message, and the expected values in their me
 
 1. **Render a test case:** call `render_probe` with `agent_id` and `probe_id` (and `version` if working from an earlier version). It fills the message and the metrics from the same option-pool cases, adds AE's response-format instructions to a JSON probe's message, and records the cases used. Save the returned `TestCase` JSON to `cases/<test case id>.json`.
 2. **Send the test case's `message`** to the local agent once per repetition, a fresh conversation each time, capturing each run's raw output as the platform's local-run guide describes.
-3. **Normalize** each capture locally into the compact `AgentResponse` JSON (`text`, `tool_calls`, `subagent_calls`, `structured_output`) described in the platform's local-run guide. (Clients that support MCP resources can also inspect `skill://agent-improvement/scripts/convert.py` as a reference for the platform field mapping.)
+3. **Normalize** each capture locally into the `AgentResponse` JSON schema documented in [references/agent-response-format.md](references/agent-response-format.md) using the per-platform mapping rules in the platform's local-run guide.
 4. **Grade** the repetitions together: call `grade_replies` with `test_case` (the rendered `TestCase` from step 1), `replies` (the list of converted reply JSON objects from step 3), and optional `entity_pattern`. Each metric's `result.passed` is true, false, or null when it could not be judged (the reason is in `result.details`). For contradictory (`inconsistent`) requirements, `grade_replies` evaluates nested consistency checks (`source: check`) that verify whether the agent resolves the contradiction the same way across repetitions. Leave out a repetition whose run failed, and record the failure.
 5. **Record the run** in the results file.
 

@@ -37,8 +37,21 @@ Each repetition uses a new thread against `http://127.0.0.1:2024`, so repetition
 
 ## Normalize
 
-Normalize the captured SSE stream into VAIL's `AgentResponse` JSON (`text`, `tool_calls`, `subagent_calls`, `structured_output`) before calling `grade_replies`. If the graph returns a structured response under a state key other than `structured_response`, extract `structured_output` from that key.
+Map the captured SSE stream into the `AgentResponse` schema in [../agent-response-format.md](../agent-response-format.md) before calling `grade_replies`:
 
-A stream that ends with an `error` event is a failed run: record the failure, and there is no reply to grade for that repetition.
+1. **Parse SSE events:** Split each event name on `|` into `mode` (first segment) and `namespace` (remaining segments, each stripped after `:`).
+   - If `mode == "error"`, the run failed—record the failure and omit this repetition from `grade_replies`.
+   - Ignore modes other than `"updates"` and `"values"`, and skip non-object `data`.
+   - For `"updates"`, iterate each `(node_name, update)` pair in `data`; for `"values"`, treat `data` itself as one update object.
+2. **Extract `structured_output`:** If `structured_output_key` (default `"structured_response"`) is present and non-null in an update, set `structured_output` to that value.
+3. **Walk `update.messages`** (either a single message object or a list):
+   - Normalize LangChain-serialized messages (`lc` + `kwargs`: `AIMessage`/`AIMessageChunk` -> `"ai"`, `ToolMessage` -> `"tool"`) or plain objects (`type` or `role`, mapping `"assistant"` -> `"ai"`).
+   - For `"ai"` messages:
+     - Deduplicate token usage by message `id` (from `usage_metadata` or `response_metadata.token_usage`), accumulating `input_tokens`, `output_tokens`, `cached_input_tokens` (`input_token_details.cache_read`), `reasoning_tokens` (`output_token_details.reasoning`), and `model_calls`.
+     - For each entry in `tool_calls` with a `name` (deduplicating by `id`), create a `ToolCall` with 0-based `sequence`, `id`, `name`, `input` (`args`), and `subagent_path: namespace`, appending to root `tool_calls` when `namespace` is empty or to that namespace's `SubagentCall.tool_calls` otherwise.
+     - When the message has non-empty text (string or joined `type: "text"` blocks) and no `tool_calls`, update `text` for root or for that `namespace`'s subagent.
+   - For `"tool"` messages:
+     - Match `tool_call_id` to the pending `ToolCall` (or create one), decode JSON-looking string `content` into `output`, and set `status: "failed"` + `error` when `status` is `"error"` (case-insensitive), or `status: "succeeded"` when `status` is `"success"` or `output` is non-null.
+4. **Finalize subagents and text:** Create one `SubagentCall` per tracked `namespace` with `name` set to the last segment of `namespace` and `status: "succeeded"`, then apply the generic `"tools"` -> `input.subagent_type` rename rule from [../agent-response-format.md](../agent-response-format.md). Set top-level `text` to the last root text (falling back to the last subagent text).
 
-The same mapping applies to the Assurance Engine's stored record of a run, `{"events": [{"event": ..., "data": ...}]}`.
+If working from an Assurance Engine stored run record (`{"events": [{"event": ..., "data": ...}]}`), iterate its `events` array with the same rules.
