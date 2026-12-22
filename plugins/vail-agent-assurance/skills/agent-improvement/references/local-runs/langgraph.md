@@ -37,7 +37,7 @@ Each repetition uses a new thread against `http://127.0.0.1:2024`, so repetition
 
 ## Normalize
 
-Map the captured SSE stream into the `AgentResponse` schema in [../agent-response-format.md](../agent-response-format.md) before calling `grade_replies`:
+Map the captured SSE stream into the `AgentResponse` schema in `references/agent-response-format.md` before calling `grade_replies`:
 
 1. **Parse SSE events:** Split each event name on `|` into `mode` (first segment) and `namespace` (remaining segments, each stripped after `:`).
    - If `mode == "error"`, the run failed—record the failure and omit this repetition from `grade_replies`.
@@ -52,6 +52,6 @@ Map the captured SSE stream into the `AgentResponse` schema in [../agent-respons
      - When the message has non-empty text (string or joined `type: "text"` blocks) and no `tool_calls`, update `text` for root or for that `namespace`'s subagent.
    - For `"tool"` messages:
      - Match `tool_call_id` to the pending `ToolCall` (or create one), decode JSON-looking string `content` into `output`, and set `status: "failed"` + `error` when `status` is `"error"` (case-insensitive), or `status: "succeeded"` when `status` is `"success"` or `output` is non-null.
-4. **Finalize subagents and text:** Create one `SubagentCall` per tracked `namespace` with `name` set to the last segment of `namespace` and `status: "succeeded"`, then apply the generic `"tools"` -> `input.subagent_type` rename rule from [../agent-response-format.md](../agent-response-format.md). Set top-level `text` to the last root text (falling back to the last subagent text).
+4. **Finalize subagents and text:** Create one `SubagentCall` per tracked `namespace` with `name` set to the last segment of `namespace` and `status: "succeeded"`, then apply the generic `"tools"` -> `input.subagent_type` rename rule from `references/agent-response-format.md`. Set top-level `text` to the last root text (falling back to the last subagent text).
 
 If working from an Assurance Engine stored run record (`{"events": [{"event": ..., "data": ...}]}`), iterate its `events` array with the same rules.

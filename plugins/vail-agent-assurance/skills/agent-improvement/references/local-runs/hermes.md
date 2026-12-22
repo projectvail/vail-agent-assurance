@@ -33,7 +33,7 @@ Save:
 
 ## Normalize
 
-Map the captured JSON into the `AgentResponse` schema in [../agent-response-format.md](../agent-response-format.md) before calling `grade_replies`:
+Map the captured JSON into the `AgentResponse` schema in `references/agent-response-format.md` before calling `grade_replies`:
 
 1. **Validate status:** Require `run.status == "completed"`. Record any other status as a failed repetition (no reply to grade).
 2. **Walk `messages`** (using `messages.data` when wrapped in an object):
