@@ -18,7 +18,7 @@ Use this reference when presenting VAIL scan results (`get_triage_report`, `get_
 4. **Do not duplicate the local fixing loop:**
    - This reference covers **one-turn presentation and audience reframing**. When the user wants to decide which behavior risks are locally addressable, group them by component/file, test locally with `render_probe` and `grade_replies`, or edit agent code, hand off cleanly to the `agent-improvement` skill (which owns the component-grouped walkthrough).
 
-## Step 1: Stage-aware two-line headline + default summary
+## Step 1: Stage-aware two-line headline + audience survey
 
 Start with a concise two-line headline tailored to what has actually run so you do not print a row of zeros right after `scan_agent`:
 
@@ -30,14 +30,21 @@ Start with a concise two-line headline tailored to what has actually run so you 
   > **Scan summary for `<agent name>`:** `<N>` Open behavior risks — **`<F>` failing in live runs**, **`<U>` untested Fidelity Risks**, **`<P>` passing in live runs**, **`<L>` lower priority**. Untested behavior risks are hypotheses from source, not confirmed failures.
   *(Include resurfaced Closed risks or unscored items whenever non-zero. If no live probes have run yet, write `no live probe runs yet` rather than printing `0 failing in live runs` and `0 passing in live runs`.)*
 
-Then present the summary immediately without gating the first turn behind a blocking question:
+Then choose the audience view:
 
-- **If the user already specified an audience** (for example, *"give me a manager or executive summary"*, *"show the security & compliance review"*, or *"staff engineer brief"*), render **that** audience view directly and remember it for follow-up turns.
-- **Otherwise, render the concise one-turn Developer Triage summary by default**, and end with a brief follow-up offer (or your client's structured choice UI when helpful) to reframe the same results as a **Manager / Stakeholder Summary**, **Security & Compliance Review**, or **Senior / Staff Engineer Brief**, or to start local testing and fixing with `agent-improvement`.
+- **If the user already specified an audience** (for example, *"give me a manager or executive summary"*, *"show the security & compliance review"*, *"developer triage"*, or *"staff engineer brief"*), render **that** audience view directly and remember it for follow-up turns.
+- **Otherwise, ask one structured multiple-choice question** (using your client's question UI if available, e.g. `AskQuestion` / `AskUserQuestion`) before rendering the full summary:
+  - Prompt: *"How would you like these results framed?"*
+  - Options:
+    1. **Developer Triage (Recommended)** — plain-English prioritized summary (live failures, resurfaced closed risks, untested Fidelity Risks, passing safeguards)
+    2. **Senior / Staff Engineer Brief** — terse code-vs-prompt enforcement gaps, failure rates, and exact file/tool/subagent citations
+    3. **Security & Compliance Review** — Fidelity Risk scope, control-boundary gaps, and applied/possible OWASP, MITRE ATLAS, NIST, and Cisco taxonomy mappings
+    4. **Manager / Stakeholder Summary** — neutral, jargon-free assurance snapshot of active issues, verified controls, and effort calibration
+- Remember the user's choice for the rest of the session, and let them switch to any other audience on demand without re-fetching.
 
 ## Step 2: Audience formatting rules
 
-### Developer Triage (Default one-turn summary)
+### Developer Triage (Recommended)
 - **Tone:** Calm, practical, non-alarmist. Reassure the user that untested behavior risks are hypotheses to verify, not an emergency list of confirmed bugs. Keep this to a **concise one-turn summary** rather than a step-by-step walkthrough.
 - **Structure:**
   1. **Start here (Failing / Regressed in runs, plus any resurfaced Closed risks):** List each active failure with its failure rate, what the agent did instead, and its direct VAIL probe chart link (`.../probes/<probe_id>`), plus any Closed risk resurfaced in a later scan (with its version, timestamp, and timezone).
