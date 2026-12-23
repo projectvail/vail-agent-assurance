@@ -7,8 +7,9 @@ This repository packages `vail-agent-assurance` as a plugin marketplace for **Cl
 It bundles:
 
 - a connection to VAIL's hosted MCP server at `https://agents.projectvail.com/mcp` (OAuth 2.1),
-- the `agent-assurance` skill, which guides your coding agent through source collection, scanning, security framework classification, probe generation, Impact/Trigger/Fidelity risk scoring, deterministic triage briefs (`get_triage_report`) with audience reframing, steering experiments, and draft PR promotion, and
-- the `agent-improvement` skill, which works through an agent's behavior risks with you: testing them against a local copy of the agent, graded the exact way VAIL grades them (including nested consistency checks for contradictory rules), and fixing what the tests show.
+- the `agent-assurance` skill, which guides your coding agent through source collection, scanning, security framework classification, probe generation, Impact/Trigger/Fidelity risk scoring, deterministic triage briefs (`get_triage_report`) with audience reframing, steering experiments, and draft PR promotion,
+- the `agent-improvement` skill, which works through an agent's behavior risks with you: testing them against a local copy of the agent, graded the exact way VAIL grades them (including nested consistency checks for contradictory rules), and fixing what the tests show, and
+- the `runtime-enforcement` skill, which authors, compiles, tests, and saves deterministic Project Quarry runtime policies (with zero LLM calls) to enforce hard tool-call, argument, sequence, or output guardrails at your gateway.
 
 There is no local MCP server, Python package, or VAIL CLI to install, and you don't need AWS credentials. Your coding agent collects source from a connected GitHub repository, uploads local files over HTTPS with its shell tools, or stages UTF-8 files directly over MCP (`upload_source_files`) when running in a network-sandboxed shell such as Codex, and local test rendering and grading run over VAIL's hosted MCP tools (`render_probe` and `grade_replies`). [What the plugin sends and downloads](plugins/vail-agent-assurance/README.md#what-the-plugin-sends-and-downloads) lists it all.
 
@@ -74,7 +75,7 @@ codex mcp add vail --url https://agents.projectvail.com/mcp
 codex mcp login vail
 ```
 
-Optionally copy `plugins/vail-agent-assurance/skills/agent-assurance/` and `plugins/vail-agent-assurance/skills/agent-improvement/` into `~/.agents/skills/`.
+Optionally copy `plugins/vail-agent-assurance/skills/agent-assurance/`, `plugins/vail-agent-assurance/skills/agent-improvement/`, and `plugins/vail-agent-assurance/skills/runtime-enforcement/` into `~/.agents/skills/`.
 
 ## Install in OpenCode
 
@@ -85,7 +86,7 @@ opencode mcp add vail --url https://agents.projectvail.com/mcp
 opencode mcp auth vail
 ```
 
-(Or run `/mcps` inside OpenCode, select `vail`, and complete sign-in in your browser.) Optionally copy `plugins/vail-agent-assurance/skills/agent-assurance/` and `plugins/vail-agent-assurance/skills/agent-improvement/` to `~/.config/opencode/skills/` or `.agents/skills/`.
+(Or run `/mcps` inside OpenCode, select `vail`, and complete sign-in in your browser.) Optionally copy `plugins/vail-agent-assurance/skills/agent-assurance/`, `plugins/vail-agent-assurance/skills/agent-improvement/`, and `plugins/vail-agent-assurance/skills/runtime-enforcement/` to `~/.config/opencode/skills/` or `.agents/skills/`.
 
 ## Install in Cursor
 
@@ -101,7 +102,7 @@ Add VAIL to `~/.cursor/mcp.json`:
 }
 ```
 
-Open **Cursor Settings → MCP**, click **Connect** next to `vail`, and approve access in your browser. Optionally copy the two skill directories into `~/.cursor/skills/`.
+Open **Cursor Settings → MCP**, click **Connect** next to `vail`, and approve access in your browser. Optionally copy the three skill directories into `~/.cursor/skills/`.
 
 ## Install in Amp
 
@@ -140,13 +141,13 @@ Open the printed ampcode.com OAuth URL in your browser to authorize access (you 
 
 ### 2. Install the skills
 
-Install `agent-assurance` and `agent-improvement` machine-wide into `~/.config/agents/skills/`:
+Install `agent-assurance`, `agent-improvement`, and `runtime-enforcement` machine-wide into `~/.config/agents/skills/`:
 
 ```sh
 amp skill add https://github.com/projectvail/vail-agent-assurance/tree/main/plugins/vail-agent-assurance/skills --global
 ```
 
-Omit `--global` to install them as project skills in `.agents/skills/` (which can be committed to a repository so teammates and Orbs pick them up automatically). You can also copy `plugins/vail-agent-assurance/skills/agent-assurance/` and `plugins/vail-agent-assurance/skills/agent-improvement/` directly into `~/.config/agents/skills/` or `.agents/skills/`, or ask Amp in a CLI thread to import them into your personal or workspace skills repository so they follow you across machines and Orbs.
+Omit `--global` to install them as project skills in `.agents/skills/` (which can be committed to a repository so teammates and Orbs pick them up automatically). You can also copy `plugins/vail-agent-assurance/skills/agent-assurance/`, `plugins/vail-agent-assurance/skills/agent-improvement/`, and `plugins/vail-agent-assurance/skills/runtime-enforcement/` directly into `~/.config/agents/skills/` or `.agents/skills/`, or ask Amp in a CLI thread to import them into your personal or workspace skills repository so they follow you across machines and Orbs.
 
 *(Tip: if you prefer to load VAIL's MCP tools only when a skill is invoked rather than in every thread, place a sibling `mcp.json` containing `{ "vail": { "url": "https://agents.projectvail.com/mcp" } }` inside each installed skill directory instead of adding `vail` to `amp.mcpServers`.)*
 
@@ -171,7 +172,7 @@ hermes mcp login vail
 
 Once the plugin is in the Hermes plugin catalog, `hermes plugins install vail-agent-assurance` does the same. In Hermes Desktop, you can also click **Authenticate** on the `vail` card under **Capabilities → Connectors**. *(On older Hermes releases prior to portable-plugin OAuth support, connect the server directly with `hermes mcp add vail --url https://agents.projectvail.com/mcp --auth oauth` and run `hermes mcp login vail`.)*
 
-The tools appear as `mcp__vail__<tool>`, and the skills as `vail-agent-assurance:agent-assurance` and `vail-agent-assurance:agent-improvement`.
+The tools appear as `mcp__vail__<tool>`, and the skills as `vail-agent-assurance:agent-assurance`, `vail-agent-assurance:agent-improvement`, and `vail-agent-assurance:runtime-enforcement`.
 
 What the plugin does on your machine: it connects to `https://agents.projectvail.com/mcp` using your OAuth credentials. When you ask it to scan an agent, Hermes uploads that agent's source files to VAIL. It runs no background process, installs no packages, and stores nothing besides the OAuth token in Hermes's token store; when you use the `agent-improvement` skill, it writes local test results to `.vail/` in the agent's repository and (after your confirmation) sends normalized local replies to `grade_replies` for stateless in-memory grading.
 
@@ -187,28 +188,29 @@ Then enter your token in the plugin's settings form in Hermes Desktop (or store 
 
 [`examples/trust-safety-desk`](examples/trust-safety-desk/) is a team of four Hermes bots to try both plugins on.
 
-## What it can do (all 34 MCP tools)
+## What it can do (all 44 MCP tools)
 
-### Identity, agents, source, scanning, and probes (15 tools)
+### Identity, agents, source, scanning, triage, and probes (19 tools)
 
 | Tool | What it does |
 |---|---|
-| `get_identity` | Who the connection acts as, and what your organization may do. |
+| `get_identity` | Who the connection acts as, whether GitHub is connected, and what your organization may do. |
 | `list_agents`, `create_agent` | Find or create the agent to work on. |
-| `get_agent_status` | Report the agent's stage, collected source, result freshness, steering links, and `next_actions`. |
-| `prepare_source_upload`, `complete_source_upload` | Upload an agent's source, as one `.tar.gz`/`.tgz`/`.tar` archive or a set of files. |
+| `get_agent_status` | Report the agent's stage, collected source, result freshness, policy quota, steering links, and `next_actions`. |
+| `prepare_source_upload`, `upload_source_files`, `complete_source_upload` | Upload an agent's source (via presigned URLs, `.tar.gz`/`.tgz`/`.tar` archive, or direct MCP staging with SHA-256 verification for network-sandboxed shells). |
 | `scan_agent` | Generate the agent's context, discover vulnerability and control behaviors, and automatically classify vulnerabilities against the five security taxonomies and `model_based` attribution. |
 | `classify_behaviors` | Classify or re-classify vulnerability behaviors against Cisco AI Security & Safety v2.0.0, OWASP Agentic Top 10 2026, OWASP LLM Top 10 2026, MITRE ATLAS v2026.09, and NIST AI 100-2 E2025 (with `model_based` attribution; human overrides are preserved). |
 | `generate_probes`, `set_generation_limits` | Write probes and option pools, then score every vulnerability behavior (including behaviors without probes; controls are not scored) on Impact, Trigger, and Fidelity-risk membership, and configure probe limits. |
 | `get_operation_status` | Poll progress, substeps (`generate_context`, `discover_behaviors`, `generate_probes`, `score_behaviors`), warnings, and outcomes for scans, classifications, and probe generation. |
 | `get_behaviors`, `get_probes` | Retrieve the complete current behavior artifact (with `scores`, `fidelity_risks` count, `scoring_guide`, and `classifications`; discovery `severity` is not returned) and probe artifact as JSON or verified downloads. |
+| `get_triage_report`, `get_findings`, `set_vulnerability_status` | Generate a deterministic Markdown triage brief, read accumulated live probe findings, or mark a canonical vulnerability `Open` or `Closed` (with an optional note). |
 | `render_probe`, `grade_replies` | Render parameterized probe test cases and statelessly grade normalized local agent replies in memory without storing them or installing a local package (LangGraph, Hermes, or OpenClaw). |
 
 ### Steering setup, endpoint connection, experiments, and Promote (19 tools)
 
 | Tool | What it does |
 |---|---|
-| `get_steering_setup`, `validate_steering_contract` | Fetch steering setup materials and statically validate a `vail-steering.json` contract for the agent's platform. |
+| `get_steering_setup`, `validate_steering_contract` | Return `vail-steering.json` schema and starter contract reference data, and statically validate a `vail-steering.json` contract for the agent's platform. |
 | `collect_github_source` | Collect a committed GitHub revision via your organization's VAIL GitHub App for Promote provenance. |
 | `get_agent_connection`, `prepare_agent_connection` | Inspect an agent's connection state or prepare a ticketed direct endpoint verification without passing secrets in MCP arguments. |
 | `list_experiments`, `create_experiment`, `get_experiment` | List experiments, create a draft from generated probes with a proposal budget, and inspect draft cases and progress. |
@@ -218,20 +220,29 @@ Then enter your token in the plugin's settings form in Hermes Desktop (or store 
 | `get_experiment_report`, `get_experiment_execution` | Read experiment scores, fresh-baseline comparisons, winners, and per-execution traces and profile receipts. |
 | `get_promotion`, `preview_promotion`, `publish_promotion` | Check eligibility, preview the immutable GitHub diff and `plan_id`, and open a draft GitHub PR (never merges or deploys). |
 
-Approving catalog probes for recurring scheduled monitoring and managing schedules happen in the VAIL web app, as do initial organization signup and GitHub App installation. Testing and fixing source code locally uses the `agent-improvement` skill; comparing runtime/request settings and opening a draft PR uses the [steering workflow](plugins/vail-agent-assurance/skills/agent-assurance/references/steering.md).
+### Runtime enforcement policies (6 tools)
+
+| Tool | What it does |
+|---|---|
+| `compile_policy`, `execute_policy` | Statelessly compile a deterministic Project Quarry `.rule` string (zero LLM calls) and evaluate it against OpenAI-shaped conversation test cases in memory without storing them. |
+| `list_policies`, `get_policy` | Inspect an agent's saved runtime policies, linked canonical vulnerabilities, verification test results, `.rule` source, compiled `.qpol` bytes, and quota (up to 20 per agent). |
+| `save_policy`, `delete_policy` | Save or update a verified deterministic runtime policy on an agent (with optional `vulnerability_ids` links) or remove it. |
+
+Approving catalog probes for recurring scheduled monitoring and managing schedules happen in the VAIL web app, as do initial organization signup and GitHub App installation. Testing and fixing source code locally uses the `agent-improvement` skill; enforcing deterministic guardrails at a gateway uses the `runtime-enforcement` skill; comparing runtime/request settings and opening a draft PR uses the [steering workflow](plugins/vail-agent-assurance/skills/agent-assurance/references/steering.md).
 
 ## Repository layout
 
 ```text
 .claude-plugin/marketplace.json                  the marketplace (read by Claude Code and Codex)
 plugins/vail-agent-assurance/
-  .claude-plugin/plugin.json                     Claude Code & Anthropic Directory manifest (OAuth 2.1)
+  .claude-plugin/plugin.json, icon.png           Claude Code & Anthropic Directory manifest (OAuth 2.1) & icon
   .codex-plugin/plugin.json, .mcp.json           Codex compatibility manifest & MCP server entry
   plugin.json, mcp.json                          Portable Agent Plugins v1 manifest (OpenAI & Hermes, OAuth 2.1)
   assets/                                        Square light/dark plugin logos and composer icons
   skills/agent-assurance/SKILL.md                the workflow skill, shared by all harnesses
   skills/agent-assurance/references/steering.md  steering experiments and draft PR promotion guide
   skills/agent-improvement/                      testing and fixing an agent locally from its results
+  skills/runtime-enforcement/                    deterministic Project Quarry runtime policies for gateways
 plugins/vail-assurance-panel/                    Hermes Desktop page and its backend (a native Hermes plugin)
 examples/trust-safety-desk/                      four Hermes bots that work as a team, with stub tools
 tests/                                           tests for the panel's profile packaging (python -m pytest tests/)
@@ -250,7 +261,7 @@ The plugin always connects to production. To try skill changes against a local V
 | Hermes | `hermes mcp add vail-local --url http://127.0.0.1:8099/mcp --auth oauth && hermes mcp login vail-local` | `~/.hermes/skills/<skill>/` |
 
 ```sh
-cp -R plugins/vail-agent-assurance/skills/agent-assurance plugins/vail-agent-assurance/skills/agent-improvement ~/.claude/skills/
+cp -R plugins/vail-agent-assurance/skills/agent-assurance plugins/vail-agent-assurance/skills/agent-improvement plugins/vail-agent-assurance/skills/runtime-enforcement ~/.claude/skills/
 ```
 
 Keep each skill as a directory of its own name containing `SKILL.md`. None of these harnesses discovers a `SKILL.md` placed directly in the skills directory. The server's README, under "Coding agents against a local server", explains how to run it.

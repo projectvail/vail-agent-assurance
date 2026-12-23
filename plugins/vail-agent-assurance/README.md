@@ -5,8 +5,9 @@ Use the [VAIL Agent Assurance Engine](https://agents.projectvail.com) from your 
 The plugin bundles:
 
 - a connection to VAIL's hosted MCP server at `https://agents.projectvail.com/mcp` authenticated via **OAuth 2.1**,
-- the `agent-assurance` skill, which walks your coding agent through source collection, scanning, behavior classification, probe generation, Impact/Trigger/Fidelity risk scoring, steering experiments, and draft PR promotion, and
-- the `agent-improvement` skill, which tests behavior risks against a local copy of the agent (including nested consistency checks for contradictory rules) and proposes source fixes, each of which you approve.
+- the `agent-assurance` skill, which walks your coding agent through source collection, scanning, behavior classification, probe generation, Impact/Trigger/Fidelity risk scoring, steering experiments, and draft PR promotion,
+- the `agent-improvement` skill, which tests behavior risks against a local copy of the agent (including nested consistency checks for contradictory rules) and proposes source fixes, each of which you approve, and
+- the `runtime-enforcement` skill, which authors, compiles, tests, and saves deterministic Project Quarry runtime policies (with zero LLM calls) to enforce hard tool-call, argument, sequence, or output guardrails at your gateway.
 
 ## Supported platforms
 
@@ -73,19 +74,20 @@ The plugin runs no background process and installs nothing when it is enabled. E
 - **Direct endpoint connections and steering experiments (when requested).** If you ask to connect a direct test endpoint via `prepare_agent_connection`, VAIL returns a short-lived verification URL and signed ticket so credentials stay out of MCP tool arguments and chat text, and sends one verification message before saving. (For private-network LangGraph, Hermes, and OpenClaw agents, the outbound-only VAIL agent connector keeps the agent's credential on its host.) Running `run_experiment` sends reviewed experiment probes to your connected test agent and (for automatic steering) calls VAIL's proposal model within your configured `limit_usd` budget. Calling `publish_promotion` after reviewing `preview_promotion` opens a draft PR on your connected GitHub repository; VAIL never merges a PR or deploys code.
 - **Classification and scoring data handling.** Behavior classification and Impact/Trigger scoring run through OpenRouter's decisions endpoint with Zero Data Retention (`zdr`) enforced by default. Probe run history is retained for 90 days.
 - **Normalized local test replies (`agent-improvement` skill only, when requested).** When you test a behavior risk locally, the skill asks for your confirmation before sending normalized local agent replies (final text, tool calls, and subagent calls, not raw session logs or source files) to `grade_replies`. VAIL grades those replies statelessly in memory and discards them without storing them.
+- **Deterministic runtime policies (`runtime-enforcement` skill, when requested).** `compile_policy` and `execute_policy` compile and evaluate Project Quarry rules deterministically in memory with zero LLM calls and do not store test conversations unless you explicitly save the policy with `save_policy`.
 
 **Downloaded to your machine**
 
-- **Results, triage briefs, rendered test cases, and steering setup files.** Behaviors (with `scores`, `fidelity_risks`, `scoring_guide`, and `classifications`), deterministic Markdown triage briefs (`get_triage_report`), live probe findings (`get_findings`), probes, rendered test cases (`render_probe`), experiment drafts, reports, and execution traces come back as JSON or Markdown (with inline filtering/pagination or a short-lived download URL verified by SHA-256 when large). `get_steering_setup` returns portable text templates and reference docs for declaring `vail-steering.json` controls. No Python packages or virtual environments are downloaded or installed.
+- **Results, triage briefs, rendered test cases, and steering setup files.** Behaviors (with `scores`, `fidelity_risks`, `scoring_guide`, and `classifications`), deterministic Markdown triage briefs (`get_triage_report`), live probe findings (`get_findings`), probes, rendered test cases (`render_probe`), saved runtime policies (`get_policy`), experiment drafts, reports, and execution traces come back as JSON or Markdown (with inline filtering/pagination or a short-lived download URL verified by SHA-256 when large). `get_steering_setup` returns `vail-steering.json` schema and starter contract reference data. No Python packages or virtual environments are downloaded or installed.
 
 **Run and written locally (`agent-improvement` skill only)**
 
 - To test a behavior risk, your coding agent runs your agent locally and sends it the test messages after you approve the number of runs. Your agent then does whatever it normally does, including calling its model provider with your own credentials. The skill asks before any test that would use a tool with real side effects, and never points a test at production systems.
-- Raw local captures are normalized locally using the standard-library helper bundled in the skill (no external packages or virtual environments are installed).
+- Raw local captures are normalized locally into compact `AgentResponse` JSON (no external packages or virtual environments are installed).
 - Test results, which can include your agent's replies, are written to `.vail/improvement/` in your agent's repository. Before the first write, the skill checks whether git ignores `.vail/` and recommends adding it to `.gitignore` if not. Your local session record stays on your machine; only normalized replies sent to `grade_replies` (after your confirmation) leave your machine for stateless in-memory grading.
 - Every code change proposed waits for your approval.
 
-## Tools (all 38 MCP tools)
+## Tools (all 44 MCP tools)
 
 ### Identity, agents, source, scanning, triage, and probes (19 tools)
 
@@ -115,7 +117,7 @@ The plugin runs no background process and installs nothing when it is enabled. E
 
 | Tool | What it does |
 |---|---|
-| `get_steering_setup` | Return the steering setup skill, schema, runtime helpers, and starter contracts for an agent's platform. |
+| `get_steering_setup` | Return the `vail-steering.json` schema and starter contract reference data for an agent's platform. |
 | `validate_steering_contract` | Statically validate a proposed `vail-steering.json` contract against the agent's platform without saving it. |
 | `collect_github_source` | Collect a committed GitHub repository revision through your organization's VAIL GitHub App authorization for Promote provenance. |
 | `get_agent_connection` | Read an agent's connection state, supported `platform_config` fields, and auth schemes without returning stored secrets. |
@@ -134,6 +136,17 @@ The plugin runs no background process and installs nothing when it is enabled. E
 | `get_promotion` | Check whether a winning profile qualifies for GitHub PR promotion or read its existing PR receipt. |
 | `preview_promotion` | Prepare an immutable GitHub diff, score evidence, and `plan_id` for a qualifying winner without publishing. |
 | `publish_promotion` | Publish a reviewed `plan_id` from `preview_promotion` as a draft GitHub pull request (never merges or deploys). |
+
+### Runtime enforcement policies (6 tools)
+
+| Tool | What it does |
+|---|---|
+| `compile_policy` | Statelessly check that a deterministic Project Quarry `.rule` string compiles (zero LLM calls; rejects `model(...)`, `text_ref(...)`, and `collect:` rules). |
+| `execute_policy` | Statelessly evaluate a deterministic Quarry `.rule` string or saved `policy_id` against OpenAI-shaped conversation test cases in memory without storing them. |
+| `list_policies` | List an agent's saved runtime enforcement policies, linked vulnerabilities, last test summaries, and quota (`count`/`limit`, up to 20 per agent). |
+| `get_policy` | Retrieve one saved runtime policy in full, including `.rule` source, compiled `.qpol` bytes (when serializable), digest, Quarry version, test cases/results, and gateway notes. |
+| `save_policy` | Compile, optionally verify against test cases, and save or update a deterministic runtime policy on an agent (with optional canonical `vulnerability_ids` links). |
+| `delete_policy` | Delete a saved runtime policy from an agent and clear its vulnerability links. |
 
 Approving catalog probes for recurring scheduled monitoring and managing schedules happen in the VAIL web app, as do initial organization signup and GitHub App installation.
 
