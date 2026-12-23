@@ -1,13 +1,13 @@
 # VAIL Agent Assurance for coding agents
 
-Use the [VAIL Agent Assurance Engine](https://agents.projectvail.com) from your coding agent: upload or collect an AI agent's source, scan it for vulnerability and control behaviors, classify risks against five security taxonomies and `model_based` attribution, generate deterministic probes, score every vulnerability on **Impact**, **Trigger**, and **Fidelity risks**, run steering experiments with draft PR promotion, or test and harden the agent locally—without leaving your editor.
+Use the [VAIL Agent Assurance Engine](https://agents.projectvail.com) from your coding agent: upload or collect an AI agent's source, scan it for vulnerability and control behaviors, classify risks against five security taxonomies and `model_based` attribution, generate deterministic probes, score every vulnerability on **Impact**, **Trigger**, and **Fidelity risks**, review and approve those probes and schedule them against the running agent, run steering experiments with draft PR promotion, or test and harden the agent locally—without leaving your editor.
 
 This repository packages `vail-agent-assurance` as a plugin marketplace for **Claude** and **Codex**, and as a portable [Agent Plugins v1](https://agent-plugins.org) package for **Hermes Agent**. The hosted MCP server at `https://agents.projectvail.com/mcp` authenticates with **OAuth 2.1** (and also accepts personal access tokens for headless or CI scripts), so it works out of the box across every major coding harness.
 
 It bundles:
 
 - a connection to VAIL's hosted MCP server at `https://agents.projectvail.com/mcp` (OAuth 2.1),
-- the `agent-assurance` skill, which guides your coding agent through source collection, scanning, security framework classification, probe generation, Impact/Trigger/Fidelity risk scoring, deterministic triage briefs (`get_triage_report`) with audience reframing, steering experiments, and draft PR promotion,
+- the `agent-assurance` skill, which guides your coding agent through source collection, scanning, security framework classification, probe generation, Impact/Trigger/Fidelity risk scoring, deterministic triage briefs (`get_triage_report`) with audience reframing, probe review and recurring monitoring of the running agent, steering experiments, and draft PR promotion,
 - the `agent-improvement` skill, which works through an agent's behavior risks with you: testing them against a local copy of the agent, graded the exact way VAIL grades them (including nested consistency checks for contradictory rules), and fixing what the tests show, and
 - the `runtime-enforcement` skill, which authors, compiles, tests, and saves deterministic Project Quarry runtime policies (with zero LLM calls) to enforce hard tool-call, argument, sequence, or output guardrails at your gateway.
 
@@ -188,7 +188,7 @@ Then enter your token in the plugin's settings form in Hermes Desktop (or store 
 
 [`examples/trust-safety-desk`](examples/trust-safety-desk/) is a team of four Hermes bots to try both plugins on.
 
-## What it can do (all 44 MCP tools)
+## What it can do (all 60 MCP tools)
 
 ### Identity, agents, source, scanning, triage, and probes (19 tools)
 
@@ -201,10 +201,26 @@ Then enter your token in the plugin's settings form in Hermes Desktop (or store 
 | `scan_agent` | Generate the agent's context, discover vulnerability and control behaviors, and automatically classify vulnerabilities against the five security taxonomies and `model_based` attribution. |
 | `classify_behaviors` | Classify or re-classify vulnerability behaviors against Cisco AI Security & Safety v2.0.0, OWASP Agentic Top 10 2026, OWASP LLM Top 10 2026, MITRE ATLAS v2026.09, and NIST AI 100-2 E2025 (with `model_based` attribution; human overrides are preserved). |
 | `generate_probes`, `set_generation_limits` | Write probes and option pools, then score every vulnerability behavior (including behaviors without probes; controls are not scored) on Impact, Trigger, and Fidelity-risk membership, and configure probe limits. |
-| `get_operation_status` | Poll progress, substeps (`generate_context`, `discover_behaviors`, `generate_probes`, `score_behaviors`), warnings, and outcomes for scans, classifications, and probe generation. |
+| `get_operation_status` | Poll progress, substeps (`generate_context`, `discover_behaviors`, `generate_probes`, `score_behaviors`), warnings, and outcomes for scans, classifications, probe generation, connector tests, review trials, and copilot reviews. |
 | `get_behaviors`, `get_probes` | Retrieve the complete current behavior artifact (with `scores`, `fidelity_risks` count, `scoring_guide`, and `classifications`; discovery `severity` is not returned) and probe artifact as JSON or verified downloads. |
 | `get_triage_report`, `get_findings`, `set_vulnerability_status` | Generate a deterministic Markdown triage brief, read accumulated live probe findings, or mark a canonical vulnerability `Open` or `Closed` (with an optional note). |
 | `render_probe`, `grade_replies` | Render parameterized probe test cases and statelessly grade normalized local agent replies in memory without storing them or installing a local package (LangGraph, Hermes, or OpenClaw). |
+
+### Probe review and monitoring of the running agent (16 tools)
+
+| Tool | What it does |
+|---|---|
+| `test_agent_connector` | Send a test message through an agent's outbound connector, and reach the agent through it once the test is answered. |
+| `list_probe_reviews`, `get_probe_review` | Read what the Review page shows for each probe: its status, review trials, estimated cost, and schedule. |
+| `run_probe_trial` | Try a probe against the running agent before deciding on it. The trial is recorded on the probe's review only. |
+| `run_copilot_review` | Ask VAIL's copilot to review a probe, as the Review page does. |
+| `approve_probe`, `reject_probe` | Approve a reviewed probe into the agent's live set with its schedule paused, or reject it and remove it. |
+| `set_metric_severity` | Make a probe's metric blocking or informational. |
+| `get_probe_parameters`, `preview_probe_parameters`, `apply_probe_parameters` | Read, check, and apply the values a probe's placeholders are filled from. |
+| `run_probe` | Send an approved probe to the running agent once. |
+| `list_probe_runs`, `get_probe_run` | Read a probe's recent runs, and one run's replies and verdicts. |
+| `set_probe_schedule` | Start, pause, or change an approved probe's recurring runs. |
+| `get_probe_spend` | Report what the live probes have cost, by probe and by day. |
 
 ### Steering setup, endpoint connection, experiments, and Promote (19 tools)
 
@@ -212,7 +228,7 @@ Then enter your token in the plugin's settings form in Hermes Desktop (or store 
 |---|---|
 | `get_steering_setup`, `validate_steering_contract` | Return `vail-steering.json` schema and starter contract reference data, and statically validate a `vail-steering.json` contract for the agent's platform. |
 | `collect_github_source` | Collect a committed GitHub revision via your organization's VAIL GitHub App for Promote provenance. |
-| `get_agent_connection`, `prepare_agent_connection` | Inspect an agent's connection state or prepare a ticketed direct endpoint verification without passing secrets in MCP arguments. |
+| `get_agent_connection`, `prepare_agent_connection` | Inspect an agent's connection state, including its outbound connector, or prepare a ticketed direct endpoint verification without passing secrets in MCP arguments. |
 | `list_experiments`, `create_experiment`, `get_experiment` | List experiments, create a draft from generated probes with a proposal budget, and inspect draft cases and progress. |
 | `save_experiment_case`, `remove_experiment_case` | Review, edit, or remove draft experiment cases with completion checks and action authorization. |
 | `set_experiment_profiles` | Configure manual candidate profiles and comparison repetition counts. |
@@ -228,7 +244,7 @@ Then enter your token in the plugin's settings form in Hermes Desktop (or store 
 | `list_policies`, `get_policy` | Inspect an agent's saved runtime policies, linked canonical vulnerabilities, verification test results, `.rule` source, compiled `.qpol` bytes, and quota (up to 20 per agent). |
 | `save_policy`, `delete_policy` | Save or update a verified deterministic runtime policy on an agent (with optional `vulnerability_ids` links) or remove it. |
 
-Approving catalog probes for recurring scheduled monitoring and managing schedules happen in the VAIL web app, as do initial organization signup and GitHub App installation. Testing and fixing source code locally uses the `agent-improvement` skill; enforcing deterministic guardrails at a gateway uses the `runtime-enforcement` skill; comparing runtime/request settings and opening a draft PR uses the [steering workflow](plugins/vail-agent-assurance/skills/agent-assurance/references/steering.md).
+Running or scheduling a probe sends it to your live agent and costs model usage, so your coding agent does these when you ask. The first time your coding agent tries, runs, or starts a probe for an agent, it gives you a link where you choose whether coding agents may do that for the agent, or whether you start each probe in the web app. The [monitoring workflow](plugins/vail-agent-assurance/skills/agent-assurance/references/monitoring.md) covers the steps. Initial organization signup, GitHub App installation, and issuing a connector token happen in the VAIL web app. Testing and fixing source code locally uses the `agent-improvement` skill; enforcing deterministic guardrails at a gateway uses the `runtime-enforcement` skill; comparing runtime/request settings and opening a draft PR uses the [steering workflow](plugins/vail-agent-assurance/skills/agent-assurance/references/steering.md).
 
 ## Repository layout
 
@@ -240,6 +256,7 @@ plugins/vail-agent-assurance/
   plugin.json, mcp.json                          Portable Agent Plugins v1 manifest (OpenAI & Hermes, OAuth 2.1)
   assets/                                        Square light/dark plugin logos and composer icons
   skills/agent-assurance/SKILL.md                the workflow skill, shared by all harnesses
+  skills/agent-assurance/references/monitoring.md probe review and recurring monitoring guide
   skills/agent-assurance/references/steering.md  steering experiments and draft PR promotion guide
   skills/agent-improvement/                      testing and fixing an agent locally from its results
   skills/runtime-enforcement/                    deterministic Project Quarry runtime policies for gateways
